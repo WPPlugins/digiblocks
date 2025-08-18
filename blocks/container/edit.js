@@ -148,6 +148,7 @@ const ContainerEdit = ({ attributes, setAttributes, clientId }) => {
         contentMaxWidth,
         horizontalAlign,
         verticalAlign,
+		columnVerticalAlign,
         heightType,
         minHeight,
         columnGap,
@@ -800,7 +801,28 @@ const ContainerEdit = ({ attributes, setAttributes, clientId }) => {
 						width: 100%;
 					}` : ''}
             }
-            
+
+			${Object.keys(verticalAlign).some(device => verticalAlign[device] === 'stretch') ? `
+				/* Column vertical alignment when container uses stretch */
+				@media (min-width: 992px) {
+					.${id} > .digiblocks-container-inner .digiblocks-column {
+						${verticalAlign['desktop'] === 'stretch' ? `justify-content: ${columnVerticalAlign['desktop']};` : ''}
+					}
+				}
+				
+				@media (max-width: 991px) {
+					.${id} > .digiblocks-container-inner .digiblocks-column {
+						${verticalAlign['tablet'] === 'stretch' ? `justify-content: ${columnVerticalAlign['tablet'] || columnVerticalAlign['desktop']};` : ''}
+					}
+				}
+				
+				@media (max-width: 767px) {
+					.${id} > .digiblocks-container-inner .digiblocks-column {
+						${verticalAlign['mobile'] === 'stretch' ? `justify-content: ${columnVerticalAlign['mobile'] || columnVerticalAlign['tablet'] || columnVerticalAlign['desktop']};` : ''}
+					}
+				}
+			` : ''}
+						
             /* Animation keyframes */
             ${animationCSS}
 
@@ -1012,9 +1034,24 @@ const ContainerEdit = ({ attributes, setAttributes, clientId }) => {
 								options={[
 									{ label: __("Top", "digiblocks"), value: "flex-start" },
 									{ label: __("Middle", "digiblocks"), value: "center" },
-									{ label: __("Bottom", "digiblocks"), value: "flex-end" }
+									{ label: __("Bottom", "digiblocks"), value: "flex-end" },
+									{ label: __("Stretch", "digiblocks"), value: "stretch" }
 								]}
 							/>
+
+							{verticalAlign[localActiveDevice] === 'stretch' && (
+								<ResponsiveButtonGroup
+									label={__("Column Vertical Align", "digiblocks")}
+									value={columnVerticalAlign}
+									onChange={(value) => setAttributes({ columnVerticalAlign: value })}
+									options={[
+										{ label: __("Top", "digiblocks"), value: "flex-start" },
+										{ label: __("Middle", "digiblocks"), value: "center" },
+										{ label: __("Bottom", "digiblocks"), value: "flex-end" }
+									]}
+									help={__("Controls the vertical alignment of content within stretched columns.", "digiblocks")}
+								/>
+							)}
                         </TabPanelBody>
                         
                         <TabPanelBody

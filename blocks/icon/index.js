@@ -6,7 +6,7 @@ const { registerBlockType } = wp.blocks;
 
 import IconEdit from './edit';
 import IconSave from './save';
-const { getBlockActiveStatus } = wp.digiBlocks;
+
 
 /**
  * Register Icon block
@@ -29,7 +29,6 @@ registerBlockType('digiblocks/icon', {
     keywords: [__('icon', 'digiblocks'), __('symbol', 'digiblocks'), __('fontawesome', 'digiblocks')],
     // Disable all default controls and settings panels
     supports: {
-        inserter: getBlockActiveStatus('icon') ? true : false,
         html: false,
         className: false,
         customClassName: false,
@@ -161,9 +160,17 @@ registerBlockType('digiblocks/icon', {
         iconSize: {
             type: 'object',
             default: {
-                desktop: 48,
-                tablet: 40,
-                mobile: 32
+                desktop: { value: 48, unit: 'px' },
+                tablet: { value: '', unit: 'px' },
+                mobile: { value: '', unit: 'px' }
+            }
+        },
+        iconHeight: {
+            type: 'object',
+            default: {
+                desktop: { value: '', unit: 'px' },
+                tablet: { value: '', unit: 'px' },
+                mobile: { value: '', unit: 'px' }
             }
         },
         backgroundColor: {

@@ -55,6 +55,16 @@ $verticalAlign = isset( $attrs['verticalAlign'] ) ? $attrs['verticalAlign'] : [
     'tablet'  => 'center',
     'mobile'  => 'center',
 ];
+$columnVerticalAlign = isset( $attrs['columnVerticalAlign'] ) ? $attrs['columnVerticalAlign'] : [
+    'desktop' => 'flex-start',
+    'tablet'  => 'flex-start',
+    'mobile'  => 'flex-start',
+];
+
+$hasStretchVerticalAlign = 
+    $verticalAlign['desktop'] === 'stretch' || 
+    $verticalAlign['tablet'] === 'stretch' || 
+    $verticalAlign['mobile'] === 'stretch';
 $minHeight                = isset( $attrs['minHeight'] ) ? $attrs['minHeight'] : [
     'desktop' => 0,
     'tablet'  => 0,
@@ -257,6 +267,35 @@ ob_start();
 	width: 100%;
 }
 
+<?php if ( $hasStretchVerticalAlign ) : ?>
+
+	/* Column vertical alignment when container uses stretch */
+	<?php if ( $verticalAlign['desktop'] === 'stretch' ) : ?>
+	@media (min-width: 992px) {
+		.<?php echo esc_attr( $id ); ?> > .digiblocks-container-inner .digiblocks-column {
+			justify-content: <?php echo esc_attr( $columnVerticalAlign['desktop'] ); ?>;
+		}
+	}
+	<?php endif; ?>
+
+	<?php if ( $verticalAlign['tablet'] === 'stretch' ) : ?>
+	@media (max-width: 991px) {
+		.<?php echo esc_attr( $id ); ?> > .digiblocks-container-inner .digiblocks-column {
+			justify-content: <?php echo esc_attr( !empty($columnVerticalAlign['tablet']) ? $columnVerticalAlign['tablet'] : $columnVerticalAlign['desktop'] ); ?>;
+		}
+	}
+	<?php endif; ?>
+
+	<?php if ( $verticalAlign['mobile'] === 'stretch' ) : ?>
+	@media (max-width: 767px) {
+		.<?php echo esc_attr( $id ); ?> > .digiblocks-container-inner .digiblocks-column {
+			justify-content: <?php echo esc_attr( !empty($columnVerticalAlign['mobile']) ? $columnVerticalAlign['mobile'] : (!empty($columnVerticalAlign['tablet']) ? $columnVerticalAlign['tablet'] : $columnVerticalAlign['desktop']) ); ?>;
+		}
+	}
+	<?php endif; ?>
+
+<?php endif; ?>
+
 <?php if (!$isNested) : ?>
 .<?php echo esc_attr( $id ); ?>.alignfull > .digiblocks-container-inner {
     <?php echo esc_attr( $contentWidthCSS ); ?>
@@ -286,7 +325,7 @@ ob_start();
 <?php endif; ?>
 
 /* Background video */
-.<?php echo esc_attr( $id ); ?> > .digiblocks-bg-video-container {
+.<?php echo esc_attr( $id ); ?> .digiblocks-bg-video-container {
     position: absolute;
     top: 0;
     left: 0;
@@ -298,15 +337,11 @@ ob_start();
     border-radius: inherit;
 }
 
-.<?php echo esc_attr( $id ); ?> > .digiblocks-bg-video {
+.<?php echo esc_attr( $id ); ?> .digiblocks-bg-video {
     position: absolute;
-    top: 50%;
-    left: 50%;
-    min-width: 100%;
-    min-height: 100%;
-    width: auto;
-    height: auto;
-    transform: translateX(-50%) translateY(-50%);
+    width: 100%;
+    height: 100%;
+    -o-object-fit: cover;
     object-fit: cover;
 }
 

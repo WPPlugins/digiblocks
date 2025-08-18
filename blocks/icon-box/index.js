@@ -6,7 +6,7 @@ const { registerBlockType } = wp.blocks;
 
 import IconBoxEdit from './edit';
 import IconBoxSave from './save';
-const { getBlockActiveStatus } = wp.digiBlocks;
+
 
 /**
  * Register Icon Box block
@@ -28,7 +28,6 @@ registerBlockType('digiblocks/icon-box', {
 	description: digiBlocksData.blocks['icon-box'].description,
 	keywords: [__('icon', 'digiblocks'), __('box', 'digiblocks'), __('feature', 'digiblocks'), __('service', 'digiblocks')],
 	supports: {
-		inserter: getBlockActiveStatus('icon-box') ? true : false,
 		html: false,
 		className: false,
 		customClassName: false,
@@ -121,7 +120,7 @@ registerBlockType('digiblocks/icon-box', {
 		},
 		titleColor: {
 			type: 'string',
-			default: '#333333'
+			default: ''
 		},
 		titleHoverColor: {
 			type: 'string',
@@ -137,7 +136,7 @@ registerBlockType('digiblocks/icon-box', {
 		},
 		backgroundColor: {
 			type: 'string',
-			default: '#ffffff'
+			default: ''
 		},
 		backgroundHoverColor: {
 			type: 'string',
@@ -311,15 +310,15 @@ registerBlockType('digiblocks/icon-box', {
 			type: 'object',
 			default: {
 				fontFamily: '',
-				fontSize: { desktop: 16, tablet: 15, mobile: 14 },
+				fontSize: { desktop: '', tablet: '', mobile: '' },
 				fontSizeUnit: 'px',
 				fontWeight: '500',
 				fontStyle: 'normal',
 				textTransform: '',
 				textDecoration: '',
-				lineHeight: { desktop: 1.5, tablet: 1.4, mobile: 1.3 },
+				lineHeight: { desktop: '', tablet: '', mobile: '' },
 				lineHeightUnit: 'em',
-				letterSpacing: { desktop: 0, tablet: 0, mobile: 0 },
+				letterSpacing: { desktop: '', tablet: '', mobile: '' },
 				letterSpacingUnit: 'px'
 			}
 		},
@@ -435,15 +434,15 @@ registerBlockType('digiblocks/icon-box', {
 			type: 'object',
 			default: {
 				fontFamily: '',
-				fontSize: { desktop: 22, tablet: 20, mobile: 18 },
+				fontSize: { desktop: '', tablet: '', mobile: '' },
 				fontSizeUnit: 'px',
 				fontWeight: '',
 				fontStyle: 'normal',
 				textTransform: '',
 				textDecoration: '',
-				lineHeight: { desktop: 1.5, tablet: 1.4, mobile: 1.3 },
+				lineHeight: { desktop: '', tablet: '', mobile: '' },
 				lineHeightUnit: 'em',
-				letterSpacing: { desktop: 0, tablet: 0, mobile: 0 },
+				letterSpacing: { desktop: '', tablet: '', mobile: '' },
 				letterSpacingUnit: 'px'
 			}
 		},
@@ -451,15 +450,15 @@ registerBlockType('digiblocks/icon-box', {
 			type: 'object',
 			default: {
 				fontFamily: '',
-				fontSize: { desktop: 16, tablet: 15, mobile: 14 },
+				fontSize: { desktop: '', tablet: '', mobile: '' },
 				fontSizeUnit: 'px',
 				fontWeight: '',
 				fontStyle: 'normal',
 				textTransform: '',
 				textDecoration: '',
-				lineHeight: { desktop: 1.5, tablet: 1.4, mobile: 1.3 },
+				lineHeight: { desktop: '', tablet: '', mobile: '' },
 				lineHeightUnit: 'em',
-				letterSpacing: { desktop: 0, tablet: 0, mobile: 0 },
+				letterSpacing: { desktop: '', tablet: '', mobile: '' },
 				letterSpacingUnit: 'px'
 			}
 		},
@@ -467,24 +466,24 @@ registerBlockType('digiblocks/icon-box', {
 			type: 'object',
 			default: {
 				desktop: {
-					top: 30,
-					right: 30,
-					bottom: 30,
-					left: 30,
+					top: '',
+					right: '',
+					bottom: '',
+					left: '',
 					unit: 'px'
 				},
 				tablet: {
-					top: 25,
-					right: 25,
-					bottom: 25,
-					left: 25,
+					top: '',
+					right: '',
+					bottom: '',
+					left: '',
 					unit: 'px'
 				},
 				mobile: {
-					top: 20,
-					right: 20,
-					bottom: 20,
-					left: 20,
+					top: '',
+					right: '',
+					bottom: '',
+					left: '',
 					unit: 'px'
 				}
 			}
@@ -493,24 +492,24 @@ registerBlockType('digiblocks/icon-box', {
 			type: 'object',
 			default: {
 				desktop: {
-					top: 0,
-					right: 0,
-					bottom: 30,
-					left: 0,
+					top: '',
+					right: '',
+					bottom: '',
+					left: '',
 					unit: 'px'
 				},
 				tablet: {
-					top: 0,
-					right: 0,
-					bottom: 25,
-					left: 0,
+					top: '',
+					right: '',
+					bottom: '',
+					left: '',
 					unit: 'px'
 				},
 				mobile: {
-					top: 0,
-					right: 0,
-					bottom: 20,
-					left: 0,
+					top: '',
+					right: '',
+					bottom: '',
+					left: '',
 					unit: 'px'
 				}
 			}
@@ -527,24 +526,24 @@ registerBlockType('digiblocks/icon-box', {
 			type: 'object',
 			default: {
 				desktop: {
-					top: 8,
-					right: 8,
-					bottom: 8,
-					left: 8,
+					top: '',
+					right: '',
+					bottom: '',
+					left: '',
 					unit: 'px'
 				},
 				tablet: {
-					top: 8,
-					right: 8,
-					bottom: 8,
-					left: 8,
+					top: '',
+					right: '',
+					bottom: '',
+					left: '',
 					unit: 'px'
 				},
 				mobile: {
-					top: 8,
-					right: 8,
-					bottom: 8,
-					left: 8,
+					top: '',
+					right: '',
+					bottom: '',
+					left: '',
 					unit: 'px'
 				}
 			}
@@ -623,8 +622,7 @@ registerBlockType('digiblocks/icon-box', {
 			},
 			title: __('Feature Title', 'digiblocks'),
 			content: __('Add your feature description here. Explain what makes this feature special.', 'digiblocks'),
-			iconColor: '#1e73be',
-			backgroundColor: '#ffffff'
+			iconColor: '#1e73be'
 		},
 		viewportWidth: 400
 	},

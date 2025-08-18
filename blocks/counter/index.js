@@ -6,7 +6,7 @@ const { registerBlockType } = wp.blocks;
 
 import CounterEdit from './edit';
 import CounterSave from './save';
-const { getBlockActiveStatus } = wp.digiBlocks;
+
 
 /**
  * Register Counter block
@@ -28,7 +28,6 @@ registerBlockType('digiblocks/counter', {
     description: digiBlocksData.blocks['counter'].description,
     keywords: [__('counter', 'digiblocks'), __('number', 'digiblocks'), __('stats', 'digiblocks'), __('count up', 'digiblocks')],
     supports: {
-        inserter: getBlockActiveStatus('counter') ? true : false,
         html: false,
         className: false,
         customClassName: false,
@@ -55,6 +54,18 @@ registerBlockType('digiblocks/counter', {
             type: 'string',
             default: ''
         },
+        displayIcon: {
+            type: 'boolean',
+            default: false
+        },
+		iconSource: {
+			type: 'string',
+			default: 'library'
+		},
+		customSvg: {
+			type: 'string',
+			default: ''
+		},
         iconValue: {
             type: 'object',
             default: null
@@ -93,7 +104,7 @@ registerBlockType('digiblocks/counter', {
         },
         counterColor: {
             type: 'string',
-            default: '#333333'
+            default: ''
         },
         counterHoverColor: {
             type: 'string',
@@ -101,7 +112,7 @@ registerBlockType('digiblocks/counter', {
         },
         titleColor: {
             type: 'string',
-            default: '#333333'
+            default: ''
         },
         titleHoverColor: {
             type: 'string',
@@ -243,24 +254,24 @@ registerBlockType('digiblocks/counter', {
             type: 'object',
             default: {
                 desktop: {
-                    top: 30,
-                    right: 30,
-                    bottom: 30,
-                    left: 30,
+                    top: "",
+                    right: "",
+                    bottom: "",
+                    left: "",
                     unit: 'px'
                 },
                 tablet: {
-                    top: 25,
-                    right: 25,
-                    bottom: 25,
-                    left: 25,
+                    top: "",
+                    right: "",
+                    bottom: "",
+                    left: "",
                     unit: 'px'
                 },
                 mobile: {
-                    top: 20,
-                    right: 20,
-                    bottom: 20,
-                    left: 20,
+                    top: "",
+                    right: "",
+                    bottom: "",
+                    left: "",
                     unit: 'px'
                 }
             }
@@ -269,24 +280,24 @@ registerBlockType('digiblocks/counter', {
             type: 'object',
             default: {
                 desktop: {
-                    top: 0,
-                    right: 0,
-                    bottom: 30,
-                    left: 0,
+                    top: "",
+                    right: "",
+                    bottom: "",
+                    left: "",
                     unit: 'px'
                 },
                 tablet: {
-                    top: 0,
-                    right: 0,
-                    bottom: 25,
-                    left: 0,
+                    top: "",
+                    right: "",
+                    bottom: "",
+                    left: "",
                     unit: 'px'
                 },
                 mobile: {
-                    top: 0,
-                    right: 0,
-                    bottom: 20,
-                    left: 0,
+                    top: "",
+                    right: "",
+                    bottom: "",
+                    left: "",
                     unit: 'px'
                 }
             }
@@ -414,10 +425,6 @@ registerBlockType('digiblocks/counter', {
         verticalSpacing: {
             type: 'number',
             default: 15
-        },
-        displayIcon: {
-            type: 'boolean',
-            default: false
         },
         numberWithCommas: {
             type: 'boolean',

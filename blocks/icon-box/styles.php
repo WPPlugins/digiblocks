@@ -64,11 +64,11 @@ $showTitle                    = isset( $attrs['showTitle'] ) ? $attrs['showTitle
 $showContent                  = isset( $attrs['showContent'] ) ? $attrs['showContent'] : true;
 $showBadge                    = isset( $attrs['showBadge'] ) ? $attrs['showBadge'] : false;
 $badgeText                    = isset( $attrs['badgeText'] ) ? $attrs['badgeText'] : __('Popular', 'digiblocks');
-$titleColor                   = isset( $attrs['titleColor'] ) ? $attrs['titleColor'] : '#333333';
+$titleColor                   = isset( $attrs['titleColor'] ) ? $attrs['titleColor'] : '';
 $titleHoverColor              = isset( $attrs['titleHoverColor'] ) ? $attrs['titleHoverColor'] : '';
 $textColor                    = isset( $attrs['textColor'] ) ? $attrs['textColor'] : '#666666';
 $textHoverColor               = isset( $attrs['textHoverColor'] ) ? $attrs['textHoverColor'] : '';
-$backgroundColor              = isset( $attrs['backgroundColor'] ) ? $attrs['backgroundColor'] : '#ffffff';
+$backgroundColor              = isset( $attrs['backgroundColor'] ) ? $attrs['backgroundColor'] : '';
 $backgroundHoverColor         = isset( $attrs['backgroundHoverColor'] ) ? $attrs['backgroundHoverColor'] : '';
 $align                        = isset( $attrs['align'] ) ? $attrs['align'] : 'center';
 $animation                    = isset( $attrs['animation'] ) ? $attrs['animation'] : 'none';
@@ -201,9 +201,9 @@ $buttonMargin                 = isset( $attrs['buttonMargin'] ) ? $attrs['button
 $buttonTypography             = isset( $attrs['buttonTypography'] ) ? $attrs['buttonTypography'] : array(
 	'fontFamily'        => '',
 	'fontSize'          => array(
-		'desktop' => 16,
-		'tablet'  => 15,
-		'mobile'  => 14,
+		'desktop' => '',
+		'tablet'  => '',
+		'mobile'  => '',
 	),
 	'fontSizeUnit'      => 'px',
 	'fontWeight'        => '500',
@@ -211,15 +211,15 @@ $buttonTypography             = isset( $attrs['buttonTypography'] ) ? $attrs['bu
 	'textTransform'     => '',
 	'textDecoration'    => '',
 	'lineHeight'        => array(
-		'desktop' => 1.5,
-		'tablet'  => 1.4,
-		'mobile'  => 1.3,
+		'desktop' => '',
+		'tablet'  => '',
+		'mobile'  => '',
 	),
 	'lineHeightUnit'    => 'em',
 	'letterSpacing'     => array(
-		'desktop' => 0,
-		'tablet'  => 0,
-		'mobile'  => 0,
+		'desktop' => '',
+		'tablet'  => '',
+		'mobile'  => '',
 	),
 	'letterSpacingUnit' => 'px',
 );
@@ -378,54 +378,10 @@ $iconHeight = isset( $attrs['iconHeight'] ) ? $attrs['iconHeight'] : array(
 );
 
 // Get padding (with fallback)
-$padding = isset( $attrs['padding'] ) ? $attrs['padding'] : array(
-	'desktop' => array(
-		'top'    => 30,
-		'right'  => 30,
-		'bottom' => 30,
-		'left'   => 30,
-		'unit'   => 'px',
-	),
-	'tablet'  => array(
-		'top'    => 25,
-		'right'  => 25,
-		'bottom' => 25,
-		'left'   => 25,
-		'unit'   => 'px',
-	),
-	'mobile'  => array(
-		'top'    => 20,
-		'right'  => 20,
-		'bottom' => 20,
-		'left'   => 20,
-		'unit'   => 'px',
-	),
-);
+$padding = isset( $attrs['padding'] ) ? $attrs['padding'] : digiblocks_get_default_dimensions('px');
 
 // Get margin (with fallback)
-$margin = isset( $attrs['margin'] ) ? $attrs['margin'] : array(
-	'desktop' => array(
-		'top'    => 0,
-		'right'  => 0,
-		'bottom' => 30,
-		'left'   => 0,
-		'unit'   => 'px',
-	),
-	'tablet'  => array(
-		'top'    => 0,
-		'right'  => 0,
-		'bottom' => 25,
-		'left'   => 0,
-		'unit'   => 'px',
-	),
-	'mobile'  => array(
-		'top'    => 0,
-		'right'  => 0,
-		'bottom' => 20,
-		'left'   => 0,
-		'unit'   => 'px',
-	),
-);
+$margin = isset( $attrs['margin'] ) ? $attrs['margin'] : digiblocks_get_default_dimensions('px');
 
 // Get borderWidth (with responsive fallback)
 $borderWidth = isset( $attrs['borderWidth'] ) ? $attrs['borderWidth'] : array(
@@ -453,37 +409,15 @@ $borderWidth = isset( $attrs['borderWidth'] ) ? $attrs['borderWidth'] : array(
 );
 
 // Get borderRadius (with responsive fallback)
-$borderRadius = isset( $attrs['borderRadius'] ) ? $attrs['borderRadius'] : array(
-	'desktop' => array(
-		'top'    => 8,
-		'right'  => 8,
-		'bottom' => 8,
-		'left'   => 8,
-		'unit'   => 'px',
-	),
-	'tablet'  => array(
-		'top'    => '',
-		'right'  => '',
-		'bottom' => '',
-		'left'   => '',
-		'unit'   => 'px',
-	),
-	'mobile'  => array(
-		'top'    => '',
-		'right'  => '',
-		'bottom' => '',
-		'left'   => '',
-		'unit'   => 'px',
-	),
-);
+$borderRadius = isset( $attrs['borderRadius'] ) ? $attrs['borderRadius'] : digiblocks_get_default_dimensions('px');
 
 // Get typography settings with default values
 $titleTypography = isset( $attrs['titleTypography'] ) ? $attrs['titleTypography'] : array(
 	'fontFamily'        => '',
 	'fontSize'          => array(
-		'desktop' => 22,
-		'tablet'  => 20,
-		'mobile'  => 18,
+		'desktop' => '',
+		'tablet'  => '',
+		'mobile'  => '',
 	),
 	'fontSizeUnit'      => 'px',
 	'fontWeight'        => '',
@@ -491,15 +425,15 @@ $titleTypography = isset( $attrs['titleTypography'] ) ? $attrs['titleTypography'
 	'textTransform'     => '',
 	'textDecoration'    => '',
 	'lineHeight'        => array(
-		'desktop' => 1.5,
-		'tablet'  => 1.4,
-		'mobile'  => 1.3,
+		'desktop' => '',
+		'tablet'  => '',
+		'mobile'  => '',
 	),
 	'lineHeightUnit'    => 'em',
 	'letterSpacing'     => array(
-		'desktop' => 0,
-		'tablet'  => 0,
-		'mobile'  => 0,
+		'desktop' => '',
+		'tablet'  => '',
+		'mobile'  => '',
 	),
 	'letterSpacingUnit' => 'px',
 );
@@ -507,9 +441,9 @@ $titleTypography = isset( $attrs['titleTypography'] ) ? $attrs['titleTypography'
 $contentTypography = isset( $attrs['contentTypography'] ) ? $attrs['contentTypography'] : array(
 	'fontFamily'        => '',
 	'fontSize'          => array(
-		'desktop' => 16,
-		'tablet'  => 15,
-		'mobile'  => 14,
+		'desktop' => '',
+		'tablet'  => '',
+		'mobile'  => '',
 	),
 	'fontSizeUnit'      => 'px',
 	'fontWeight'        => '',
@@ -517,15 +451,15 @@ $contentTypography = isset( $attrs['contentTypography'] ) ? $attrs['contentTypog
 	'textTransform'     => '',
 	'textDecoration'    => '',
 	'lineHeight'        => array(
-		'desktop' => 1.5,
-		'tablet'  => 1.4,
-		'mobile'  => 1.3,
+		'desktop' => '',
+		'tablet'  => '',
+		'mobile'  => '',
 	),
 	'lineHeightUnit'    => 'em',
 	'letterSpacing'     => array(
-		'desktop' => 0,
-		'tablet'  => 0,
-		'mobile'  => 0,
+		'desktop' => '',
+		'tablet'  => '',
+		'mobile'  => '',
 	),
 	'letterSpacingUnit' => 'px',
 );
@@ -679,7 +613,9 @@ ob_start();
 <?php if ( $showTitle ) : ?>
 /* Title styles */
 .<?php echo esc_attr( $id ); ?> .digiblocks-icon-box-title {
+    <?php if ( !empty($titleColor) ) : ?>
 	color: <?php echo esc_attr( $titleColor ); ?>;
+    <?php endif; ?>
 	margin-top: 0;
 	margin-bottom: 10px;
 
