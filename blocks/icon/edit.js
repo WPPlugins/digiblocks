@@ -75,6 +75,21 @@ const IconEdit = ({ attributes, setAttributes, clientId }) => {
 	// Create unique class
 	useBlockId( id, clientId, setAttributes );
 
+	// Get responsive value with fallback
+	const getVal = (obj, device) => {
+		if (!obj || typeof obj !== 'object') return null;
+		
+		if (device === 'mobile') {
+			return (obj.mobile && obj.mobile.value !== '' && obj.mobile.value !== undefined && obj.mobile.value !== null) ? obj.mobile : 
+				(obj.tablet && obj.tablet.value !== '' && obj.tablet.value !== undefined && obj.tablet.value !== null) ? obj.tablet : 
+				obj.desktop;
+		}
+		if (device === 'tablet') {
+			return (obj.tablet && obj.tablet.value !== '' && obj.tablet.value !== undefined && obj.tablet.value !== null) ? obj.tablet : obj.desktop;
+		}
+		return obj.desktop;
+	};
+
     // Use global responsive state for local rendering instead of local state
     const [localActiveDevice, setLocalActiveDevice] = useState(window.digi.responsiveState.activeDevice);
     
@@ -415,11 +430,17 @@ const IconEdit = ({ attributes, setAttributes, clientId }) => {
             }
             
             .${id} .digiblocks-icon svg {
-                width: ${iconSize[activeDevice]?.value ? `${iconSize[activeDevice].value}${iconSize[activeDevice].unit}` : '48px'};
-				height: ${iconHeight[activeDevice]?.value ? `${iconHeight[activeDevice].value}${iconHeight[activeDevice].unit}` : 'auto'};
-                fill: ${iconColor || 'inherit'};
-                transition: all 0.3s ease;
-            }
+				width: ${(() => {
+					const sizeObj = getVal(iconSize, activeDevice);
+					return (sizeObj && sizeObj.value !== '' && sizeObj.value !== undefined && sizeObj.value !== null) ? `${sizeObj.value}${sizeObj.unit}` : '48px';
+				})()};
+				height: ${(() => {
+					const heightObj = getVal(iconHeight, activeDevice);
+					return (heightObj && heightObj.value !== '' && heightObj.value !== undefined && heightObj.value !== null) ? `${heightObj.value}${heightObj.unit}` : 'auto';
+				})()};
+				fill: ${iconColor || 'inherit'};
+				transition: all 0.3s ease;
+			}
             
             /* Icon hover styles */
             .${id}:hover .digiblocks-icon {

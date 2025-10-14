@@ -37,28 +37,28 @@ $contentMaxWidth          = isset( $attrs['contentMaxWidth'] ) ? $attrs['content
 ];
 $flexWrap                 = isset( $attrs['flexWrap'] ) ? $attrs['flexWrap'] : [
     'desktop' => 'nowrap',
-    'tablet'  => 'nowrap',
-    'mobile'  => 'nowrap',
+    'tablet'  => '',
+    'mobile'  => '',
 ];
 $heightType = isset( $attrs['heightType'] ) ? $attrs['heightType'] : [
     'desktop' => 'auto',
-    'tablet'  => 'auto',
-    'mobile'  => 'auto',
+    'tablet'  => '',
+    'mobile'  => '',
 ];
 $horizontalAlign = isset( $attrs['horizontalAlign'] ) ? $attrs['horizontalAlign'] : [
     'desktop' => 'center',
-    'tablet'  => 'center',
-    'mobile'  => 'center',
+    'tablet'  => '',
+    'mobile'  => '',
 ];
 $verticalAlign = isset( $attrs['verticalAlign'] ) ? $attrs['verticalAlign'] : [
     'desktop' => 'center',
-    'tablet'  => 'center',
-    'mobile'  => 'center',
+    'tablet'  => '',
+    'mobile'  => '',
 ];
 $columnVerticalAlign = isset( $attrs['columnVerticalAlign'] ) ? $attrs['columnVerticalAlign'] : [
     'desktop' => 'flex-start',
-    'tablet'  => 'flex-start',
-    'mobile'  => 'flex-start',
+    'tablet'  => '',
+    'mobile'  => '',
 ];
 
 $hasStretchVerticalAlign = 
@@ -67,8 +67,8 @@ $hasStretchVerticalAlign =
     $verticalAlign['mobile'] === 'stretch';
 $minHeight                = isset( $attrs['minHeight'] ) ? $attrs['minHeight'] : [
     'desktop' => 0,
-    'tablet'  => 0,
-    'mobile'  => 0,
+    'tablet'  => '',
+    'mobile'  => '',
 ];
 $columnGap = isset( $attrs['columnGap'] ) ? $attrs['columnGap'] : array(
 	'desktop' => array( 'value' => 20, 'unit' => 'px' ),
@@ -296,7 +296,7 @@ ob_start();
 
 <?php endif; ?>
 
-<?php if (!$isNested) : ?>
+<?php if ( ! $isNested ) : ?>
 .<?php echo esc_attr( $id ); ?>.alignfull > .digiblocks-container-inner {
     <?php echo esc_attr( $contentWidthCSS ); ?>
     <?php echo esc_attr( $contentMaxWidthCSS ); ?>

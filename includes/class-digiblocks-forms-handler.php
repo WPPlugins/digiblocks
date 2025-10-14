@@ -70,6 +70,8 @@ class DigiBlocks_Forms_Handler {
 		$email_footer    = isset( $_POST['email_footer'] ) ? sanitize_text_field( wp_unslash( $_POST['email_footer'] ) ) : '';
 		$business_name   = isset( $_POST['business_name'] ) ? sanitize_text_field( wp_unslash( $_POST['business_name'] ) ) : '';
 		$business_address = isset( $_POST['business_address'] ) ? sanitize_text_field( wp_unslash( $_POST['business_address'] ) ) : '';
+		$success_message = isset( $_POST['success_message'] ) ? sanitize_text_field( wp_unslash( $_POST['success_message'] ) ) : '';
+		$error_message   = isset( $_POST['error_message'] ) ? sanitize_text_field( wp_unslash( $_POST['error_message'] ) ) : '';
 
 		// Validate reCAPTCHA if enabled.
 		if ( isset( $_POST['recaptcha_token'] ) && $this->get_recaptcha_secret_key() ) {
@@ -86,7 +88,8 @@ class DigiBlocks_Forms_Handler {
 		$excluded_fields = array( 
 			'action', 'form_id', 'form_name', 'form_nonce', 'recaptcha_token',
 			'field_labels', 'email_subject', 'use_site_logo', 'custom_logo',
-			'email_header', 'email_footer', 'business_name', 'business_address', 'recipient'
+			'email_header', 'email_footer', 'business_name', 'business_address', 
+			'recipient', 'success_message', 'error_message'
 		);
 		
 		// Process all form data
@@ -109,6 +112,8 @@ class DigiBlocks_Forms_Handler {
 			'email_footer'     => $email_footer,
 			'business_name'    => $business_name,
 			'business_address' => $business_address,
+			'success_message'  => $success_message,
+    		'error_message'    => $error_message,
 		) );
 
 		if ( $result['success'] ) {
@@ -193,10 +198,14 @@ class DigiBlocks_Forms_Handler {
 	 * @return array Processing result.
 	 */
 	private function process_contact_form( $form_name, $field_data, $field_labels = array(), $email_settings = array() ) {
+		// Get custom messages or use defaults.
+		$default_error_message = esc_html__( 'There was an error processing your contact form submission.', 'digiblocks' );
+		$error_message = ! empty( $email_settings['error_message'] ) ? $email_settings['error_message'] : $default_error_message;
+
 		// Set default values.
 		$result = array(
 			'success'      => false,
-			'message'      => esc_html__( 'There was an error processing your contact form submission.', 'digiblocks' ),
+			'message'      => $error_message,
 			'field_errors' => array(),
 		);
 
@@ -209,13 +218,13 @@ class DigiBlocks_Forms_Handler {
 		}
 
 		// Get email subject.
-		$subject = !empty( $email_settings['email_subject'] ) ? $email_settings['email_subject'] : sprintf( 
+		$subject = ! empty( $email_settings['email_subject'] ) ? $email_settings['email_subject'] : sprintf( 
 			/* translators: %s: Form name */
 			esc_html__( 'New submission from %s', 'digiblocks' ), 
 			$form_name 
 		);
 		
-		// Build email content
+		// Build email content.
 		$email_content = $this->generate_html_email( $form_name, $field_data, $field_labels, $email_settings );
 		$headers = array( 'Content-Type: text/html; charset=UTF-8' );
 
@@ -229,9 +238,13 @@ class DigiBlocks_Forms_Handler {
 		$mail_sent = wp_mail( $recipient, $subject, $email_content, $headers );
 
 		if ( $mail_sent ) {
+			// Get custom success message or use default.
+			$default_success_message = esc_html__( 'Thank you for your message. It has been sent.', 'digiblocks' );
+			$success_message = ! empty( $email_settings['success_message'] ) ? $email_settings['success_message'] : $default_success_message;
+
 			$result = array(
 				'success'      => true,
-				'message'      => esc_html__( 'Thank you for your message. It has been sent.', 'digiblocks' ),
+				'message'      => $success_message,
 				'field_errors' => array(),
 			);
 
@@ -328,9 +341,27 @@ class DigiBlocks_Forms_Handler {
 				}
 				.form-data-table th {
 					text-align: left;
-					background-color: #f8fafc;
+					background-color: #fcfcfc;
 					font-weight: bold;
 					width: 30%;
+				}
+				.message-section {
+					margin-top: 25px;
+					padding: 20px;
+					background-color: #fcfcfc;
+					border-radius: 6px;
+				}
+				.message-section h3 {
+					margin: 0 0 15px 0;
+					color: #1a202c;
+					font-size: 18px;
+				}
+				.message-content {
+					color: #3d4852;
+					font-size: 16px;
+					line-height: 1.6;
+					white-space: pre-wrap;
+					word-wrap: break-word;
 				}
 				.footer-text {
 					font-size: 14px;
@@ -391,11 +422,22 @@ class DigiBlocks_Forms_Handler {
 		// Form data table
 		$html .= '<table class="form-data-table" style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
 					<tbody>';
+
+		$message_field_id = '';
+		$message_content = '';
+		$message_label = '';
 		
 		// Loop through form fields
 		foreach ( $field_data as $field_id => $value ) {
 			// Skip empty fields
 			if (empty($value) && $value !== '0') {
+				continue;
+			}
+
+			if ( strpos( $field_id, 'message' ) !== false || strpos( $field_id, 'textarea' ) !== false ) {
+				$message_field_id = $field_id;
+				$message_content = $value;
+				$message_label = isset( $field_labels[ $field_id ] ) ? $field_labels[ $field_id ] : ucfirst( str_replace( array( '-', '_' ), ' ', $field_id ) );
 				continue;
 			}
 
@@ -413,7 +455,7 @@ class DigiBlocks_Forms_Handler {
 			}
 			
 			$html .= '<tr>
-						<th style="text-align: left; background-color: #f8fafc; font-weight: bold; border: 1px solid #e2e8f0; padding: 10px; width: 30%;">' . 
+						<th style="text-align: left; background-color: #fcfcfc; font-weight: bold; border: 1px solid #e2e8f0; padding: 10px; width: 30%;">' . 
 							esc_html( $label ) . 
 						'</th>
 						<td style="border: 1px solid #e2e8f0; padding: 10px;">' . 
@@ -423,6 +465,13 @@ class DigiBlocks_Forms_Handler {
 		}
 		
 		$html .= '</tbody></table>';
+
+		if ( ! empty( $message_content ) ) {
+			$html .= '<div class="message-section">
+						<h3>' . esc_html( $message_label ) . '</h3>
+						<div class="message-content">' . nl2br( esc_html( $message_content ) ) . '</div>
+					</div>';
+		}
 		
 		// Optional footer text
 		if ( !empty( $email_settings['email_footer'] ) ) {

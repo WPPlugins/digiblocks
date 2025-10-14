@@ -182,6 +182,15 @@ document.addEventListener('DOMContentLoaded', function() {
         
         // Create form data
         const formData = new FormData(form);
+		
+		// Replace select values with their labels
+		form.querySelectorAll('select').forEach(select => {
+			if (select.selectedIndex >= 0) {
+				const selectedOption = select.options[select.selectedIndex];
+				formData.set(select.name, selectedOption.text);
+			}
+		});
+		
         formData.append('action', 'digiblocks_submit_form');
         formData.append('form_id', '<?php echo esc_attr( $id ); ?>');
         formData.append('form_name', '<?php echo esc_js( $formName ); ?>');
@@ -223,6 +232,8 @@ document.addEventListener('DOMContentLoaded', function() {
         formData.append('email_footer', '<?php echo esc_js( $emailFooter ); ?>');
         formData.append('business_name', '<?php echo esc_js( $businessName ); ?>');
         formData.append('business_address', '<?php echo esc_js( $businessAddress ); ?>');
+		formData.append('success_message', '<?php echo esc_js( $successMessage ); ?>');
+		formData.append('error_message', '<?php echo esc_js( $errorMessage ); ?>');
         
         // Add reCAPTCHA token if enabled
         <?php if ( $enableRecaptcha ) : ?>
