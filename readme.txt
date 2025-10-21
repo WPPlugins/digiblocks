@@ -4,7 +4,7 @@ Tags: blocks, gutenberg, editor, page builder, gutenberg blocks
 Requires at least: 5.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.0.2
+Stable tag: 1.0.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -48,6 +48,7 @@ DigiBlocks includes a comprehensive collection of blocks designed to address all
 
 = Pro Version Blocks =
 
+* **[AI Image](https://digiblocks.me/block/ai-image?utm_source=wordpress.org&utm_medium=free%20plugin%20listing&utm_campaign=digiblocks)** - Generate beautiful images with AI.
 * **[Posts](https://digiblocks.me/block/posts?utm_source=wordpress.org&utm_medium=free%20plugin%20listing&utm_campaign=digiblocks)** - Display your WordPress posts in beautiful grid and list layouts.
 * **[Money Back](https://digiblocks.me/block/money-back?utm_source=wordpress.org&utm_medium=free%20plugin%20listing&utm_campaign=digiblocks)** - Add a customizable money back guarantee.
 * **[Logo](https://digiblocks.me/block/logo?utm_source=wordpress.org&utm_medium=free%20plugin%20listing&utm_campaign=digiblocks)** - Add a customizable logo for your website header or footer.
@@ -209,6 +210,9 @@ This plugin uses Google Maps API for the Google Map Block feature.
 2. **Settings**: Configure what you need.
 
 == Changelog ==
+
+= 1.0.3 - October 21, 2025 =
+* Added: Settings and tab needed for new AI Image feature
 
 = 1.0.2 - October 14, 2025 =
 * Tweak: All defaults values for tablet and mobile removed to avoid issues
