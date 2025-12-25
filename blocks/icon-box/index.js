@@ -12,7 +12,7 @@ import IconBoxSave from './save';
  * Register Icon Box block
  */
 registerBlockType('digiblocks/icon-box', {
-	apiVersion: 2,
+	apiVersion: 3,
 	title: digiBlocksData.blocks['icon-box'].title,
 	category: 'digiblocks',
 	icon: {
@@ -74,6 +74,14 @@ registerBlockType('digiblocks/icon-box', {
 				mobile: ''
 			}
 		},
+		justifyContent: {
+			type: 'object',
+			default: {
+				desktop: 'center',
+				tablet: '',
+				mobile: ''
+			}
+		},
 		iconLayout: {
 			type: 'object',
 			default: {
@@ -113,6 +121,54 @@ registerBlockType('digiblocks/icon-box', {
 		content: {
 			type: 'string',
 			default: __('Add your feature description here. Explain what makes this feature special.', 'digiblocks')
+		},
+		iconPadding: {
+			type: 'object',
+			default: {
+				desktop: { top: '', right: '', bottom: '', left: '', unit: 'px' },
+				tablet: { top: '', right: '', bottom: '', left: '', unit: 'px' },
+				mobile: { top: '', right: '', bottom: '', left: '', unit: 'px' }
+			}
+		},
+		iconMargin: {
+			type: 'object',
+			default: {
+				desktop: { top: '', right: '', bottom: '', left: '', unit: 'px' },
+				tablet: { top: '', right: '', bottom: '', left: '', unit: 'px' },
+				mobile: { top: '', right: '', bottom: '', left: '', unit: 'px' }
+			}
+		},
+		titlePadding: {
+			type: 'object',
+			default: {
+				desktop: { top: '', right: '', bottom: '', left: '', unit: 'px' },
+				tablet: { top: '', right: '', bottom: '', left: '', unit: 'px' },
+				mobile: { top: '', right: '', bottom: '', left: '', unit: 'px' }
+			}
+		},
+		titleMargin: {
+			type: 'object',
+			default: {
+				desktop: { top: '', right: '', bottom: '10', left: '', unit: 'px' },
+				tablet: { top: '', right: '', bottom: '', left: '', unit: 'px' },
+				mobile: { top: '', right: '', bottom: '', left: '', unit: 'px' }
+			}
+		},
+		contentPadding: {
+			type: 'object',
+			default: {
+				desktop: { top: '', right: '', bottom: '', left: '', unit: 'px' },
+				tablet: { top: '', right: '', bottom: '', left: '', unit: 'px' },
+				mobile: { top: '', right: '', bottom: '', left: '', unit: 'px' }
+			}
+		},
+		contentMargin: {
+			type: 'object',
+			default: {
+				desktop: { top: '', right: '', bottom: '0', left: '', unit: 'px' },
+				tablet: { top: '', right: '', bottom: '', left: '', unit: 'px' },
+				mobile: { top: '', right: '', bottom: '', left: '', unit: 'px' }
+			}
 		},
 		iconColor: {
 			type: 'string',
@@ -170,22 +226,6 @@ registerBlockType('digiblocks/icon-box', {
 			type: 'string',
 			default: '#e0e0e0'
 		},
-		iconPadding: {
-			type: 'object',
-			default: {
-				desktop: { top: '', right: '', bottom: '', left: '', unit: 'px' },
-				tablet: { top: '', right: '', bottom: '', left: '', unit: 'px' },
-				mobile: { top: '', right: '', bottom: '', left: '', unit: 'px' }
-			}
-		},
-		iconMargin: {
-			type: 'object',
-			default: {
-				desktop: { top: '', right: '', bottom: '', left: '', unit: 'px' },
-				tablet: { top: '', right: '', bottom: '', left: '', unit: 'px' },
-				mobile: { top: '', right: '', bottom: '', left: '', unit: 'px' }
-			}
-		},
 		iconHoverColor: {
 			type: 'string',
 			default: ''
@@ -221,6 +261,30 @@ registerBlockType('digiblocks/icon-box', {
 		buttonText: {
 			type: 'string',
 			default: __('Learn More', 'digiblocks')
+		},
+		buttonIconSource: {
+			type: 'string',
+			default: 'library'
+		},
+		buttonIcon: {
+			type: 'object',
+			default: null
+		},
+		buttonCustomSvg: {
+			type: 'string',
+			default: ''
+		},
+		buttonIconPosition: {
+			type: 'string',
+			default: 'after'
+		},
+		buttonIconSpacing: {
+			type: 'object',
+			default: {
+				desktop: { value: 0.5, unit: 'em' },
+				tablet: { value: '', unit: 'em' },
+				mobile: { value: '', unit: 'em' }
+			}
 		},
 		buttonBackgroundColor: {
 			type: 'string',
@@ -293,7 +357,7 @@ registerBlockType('digiblocks/icon-box', {
 		buttonPadding: {
 			type: 'object',
 			default: {
-				desktop: { top: 10, right: 20, bottom: 10, left: 20, unit: 'px' },
+				desktop: { top: 10, right: 20, bottom: 10, left: 20, unit: 'px', isLinked: false, },
 				tablet: { top: '', right: '', bottom: '', left: '', unit: 'px' },
 				mobile: { top: '', right: '', bottom: '', left: '', unit: 'px' }
 			}
@@ -301,7 +365,7 @@ registerBlockType('digiblocks/icon-box', {
 		buttonMargin: {
 			type: 'object',
 			default: {
-				desktop: { top: 15, right: 0, bottom: 0, left: 0, unit: 'px' },
+				desktop: { top: 15, right: 0, bottom: 0, left: 0, unit: 'px', isLinked: false, },
 				tablet: { top: '', right: '', bottom: '', left: '', unit: 'px' },
 				mobile: { top: '', right: '', bottom: '', left: '', unit: 'px' }
 			}
@@ -310,17 +374,26 @@ registerBlockType('digiblocks/icon-box', {
 			type: 'object',
 			default: {
 				fontFamily: '',
-				fontSize: { desktop: '', tablet: '', mobile: '' },
-				fontSizeUnit: 'px',
-				fontWeight: '500',
-				fontStyle: 'normal',
-				textTransform: '',
-				textDecoration: '',
-				lineHeight: { desktop: '', tablet: '', mobile: '' },
-				lineHeightUnit: 'em',
-				letterSpacing: { desktop: '', tablet: '', mobile: '' },
-				letterSpacingUnit: 'px'
-			}
+                fontSize: {
+                    desktop: { value: '', unit: 'px' },
+                    tablet: { value: '', unit: 'px' },
+                    mobile: { value: '', unit: 'px' }
+                },
+                fontWeight: '',
+                fontStyle: 'normal',
+                textTransform: '',
+                textDecoration: '',
+                lineHeight: {
+                    desktop: { value: '', unit: 'em' },
+                    tablet: { value: '', unit: 'em' },
+                    mobile: { value: '', unit: 'em' }
+                },
+                letterSpacing: {
+                    desktop: { value: '', unit: 'px' },
+                    tablet: { value: '', unit: 'px' },
+                    mobile: { value: '', unit: 'px' }
+                }
+            }
 		},
 		badgeBackgroundColor: {
 			type: 'string',
@@ -342,22 +415,19 @@ registerBlockType('digiblocks/icon-box', {
 			type: 'object',
 			default: {
 				fontFamily: '',
-				fontSize: { desktop: 0.7, tablet: '', mobile: '' },
-				fontSizeUnit: 'rem',
+				fontSize: { desktop: { value: 0.7, unit: 'rem' }, tablet: { value: '', unit: 'rem' }, mobile: { value: '', unit: 'rem' } },
 				fontWeight: '700',
 				fontStyle: 'normal',
 				textTransform: 'uppercase',
 				textDecoration: '',
-				lineHeight: { desktop: 1.2, tablet: '', mobile: '' },
-				lineHeightUnit: 'em',
-				letterSpacing: { desktop: 0.05, tablet: '', mobile: '' },
-				letterSpacingUnit: 'em'
+				lineHeight: { desktop: { value: 1.2, unit: 'em' }, tablet: { value: '', unit: 'em' }, mobile: { value: '', unit: 'em' } },
+				letterSpacing: { desktop: { value: 0.05, unit: 'em' }, tablet: { value: '', unit: 'em' }, mobile: { value: '', unit: 'em' } }
 			}
 		},
 		badgePadding: {
 			type: 'object',
 			default: {
-				desktop: { top: 0.25, right: 0.5, bottom: 0.25, left: 0.5, unit: 'rem' },
+				desktop: { top: 0.25, right: 0.5, bottom: 0.25, left: 0.5, unit: 'rem', isLinked: false, },
 				tablet: { top: '', right: '', bottom: '', left: '', unit: 'rem' },
 				mobile: { top: '', right: '', bottom: '', left: '', unit: 'rem' }
 			}
@@ -434,33 +504,51 @@ registerBlockType('digiblocks/icon-box', {
 			type: 'object',
 			default: {
 				fontFamily: '',
-				fontSize: { desktop: '', tablet: '', mobile: '' },
-				fontSizeUnit: 'px',
-				fontWeight: '',
-				fontStyle: 'normal',
-				textTransform: '',
-				textDecoration: '',
-				lineHeight: { desktop: '', tablet: '', mobile: '' },
-				lineHeightUnit: 'em',
-				letterSpacing: { desktop: '', tablet: '', mobile: '' },
-				letterSpacingUnit: 'px'
-			}
+                fontSize: {
+                    desktop: { value: '', unit: 'px' },
+                    tablet: { value: '', unit: 'px' },
+                    mobile: { value: '', unit: 'px' }
+                },
+                fontWeight: '',
+                fontStyle: 'normal',
+                textTransform: '',
+                textDecoration: '',
+                lineHeight: {
+                    desktop: { value: '', unit: 'em' },
+                    tablet: { value: '', unit: 'em' },
+                    mobile: { value: '', unit: 'em' }
+                },
+                letterSpacing: {
+                    desktop: { value: '', unit: 'px' },
+                    tablet: { value: '', unit: 'px' },
+                    mobile: { value: '', unit: 'px' }
+                }
+            }
 		},
 		contentTypography: {
 			type: 'object',
 			default: {
 				fontFamily: '',
-				fontSize: { desktop: '', tablet: '', mobile: '' },
-				fontSizeUnit: 'px',
-				fontWeight: '',
-				fontStyle: 'normal',
-				textTransform: '',
-				textDecoration: '',
-				lineHeight: { desktop: '', tablet: '', mobile: '' },
-				lineHeightUnit: 'em',
-				letterSpacing: { desktop: '', tablet: '', mobile: '' },
-				letterSpacingUnit: 'px'
-			}
+                fontSize: {
+                    desktop: { value: '', unit: 'px' },
+                    tablet: { value: '', unit: 'px' },
+                    mobile: { value: '', unit: 'px' }
+                },
+                fontWeight: '',
+                fontStyle: 'normal',
+                textTransform: '',
+                textDecoration: '',
+                lineHeight: {
+                    desktop: { value: '', unit: 'em' },
+                    tablet: { value: '', unit: 'em' },
+                    mobile: { value: '', unit: 'em' }
+                },
+                letterSpacing: {
+                    desktop: { value: '', unit: 'px' },
+                    tablet: { value: '', unit: 'px' },
+                    mobile: { value: '', unit: 'px' }
+                }
+            }
 		},
 		padding: {
 			type: 'object',
@@ -517,6 +605,14 @@ registerBlockType('digiblocks/icon-box', {
 		animation: {
 			type: 'string',
 			default: 'none'
+		},
+		animationDuration: {
+			type: 'string',
+			default: 'normal'
+		},
+		animationDelay: {
+			type: 'number',
+			default: ''
 		},
 		borderStyle: {
 			type: 'string',
@@ -609,7 +705,85 @@ registerBlockType('digiblocks/icon-box', {
                 spread: 0,
                 position: 'outset'
             }
-        }
+        },
+        position: {
+            type: 'string',
+            default: 'default',
+        },
+        horizontalOrientation: {
+            type: 'string',
+            default: 'left',
+        },
+        horizontalOffset: {
+            type: 'object',
+            default: {
+                desktop: { value: 0, unit: 'px' },
+                tablet: { value: '', unit: 'px' },
+                mobile: { value: '', unit: 'px' },
+            },
+        },
+        verticalOrientation: {
+            type: 'string',
+            default: 'top',
+        },
+        verticalOffset: {
+            type: 'object',
+            default: {
+                desktop: { value: 0, unit: 'px' },
+                tablet: { value: '', unit: 'px' },
+                mobile: { value: '', unit: 'px' },
+            },
+        },
+        zIndex: {
+            type: 'number',
+            default: '',
+        },
+		transform: {
+            type: 'object',
+            default: {
+                rotate: { desktop: '', tablet: '', mobile: '' },
+                rotate3d: false,
+                rotateX: { desktop: '', tablet: '', mobile: '' },
+                rotateY: { desktop: '', tablet: '', mobile: '' },
+                perspective: { desktop: '', tablet: '', mobile: '' },
+                offsetX: { desktop: { value: '', unit: 'px' }, tablet: { value: '', unit: 'px' }, mobile: { value: '', unit: 'px' } },
+                offsetY: { desktop: { value: '', unit: 'px' }, tablet: { value: '', unit: 'px' }, mobile: { value: '', unit: 'px' } },
+                keepProportions: true,
+                scale: { desktop: '', tablet: '', mobile: '' },
+                scaleX: { desktop: '', tablet: '', mobile: '' },
+                scaleY: { desktop: '', tablet: '', mobile: '' },
+                skewX: { desktop: '', tablet: '', mobile: '' },
+                skewY: { desktop: '', tablet: '', mobile: '' },
+                flipHorizontal: false,
+                flipVertical: false,
+                xAnchor: { desktop: 'center', tablet: '', mobile: '' },
+                yAnchor: { desktop: 'center', tablet: '', mobile: '' },
+                transitionDuration: ''
+            }
+        },
+        transformHover: {
+            type: 'object',
+            default: {
+                rotate: { desktop: '', tablet: '', mobile: '' },
+                rotate3d: false,
+                rotateX: { desktop: '', tablet: '', mobile: '' },
+                rotateY: { desktop: '', tablet: '', mobile: '' },
+                perspective: { desktop: '', tablet: '', mobile: '' },
+                offsetX: { desktop: { value: '', unit: 'px' }, tablet: { value: '', unit: 'px' }, mobile: { value: '', unit: 'px' } },
+                offsetY: { desktop: { value: '', unit: 'px' }, tablet: { value: '', unit: 'px' }, mobile: { value: '', unit: 'px' } },
+                keepProportions: true,
+                scale: { desktop: '', tablet: '', mobile: '' },
+                scaleX: { desktop: '', tablet: '', mobile: '' },
+                scaleY: { desktop: '', tablet: '', mobile: '' },
+                skewX: { desktop: '', tablet: '', mobile: '' },
+                skewY: { desktop: '', tablet: '', mobile: '' },
+                flipHorizontal: false,
+                flipVertical: false,
+                xAnchor: { desktop: 'center', tablet: '', mobile: '' },
+                yAnchor: { desktop: 'center', tablet: '', mobile: '' },
+                transitionDuration: ''
+            }
+        },
 	},
 	example: {
 		attributes: {

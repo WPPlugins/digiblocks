@@ -12,7 +12,7 @@ import LottieSave from './save';
  * Register Lottie Animation block
  */
 registerBlockType('digiblocks/lottie', {
-    apiVersion: 2,
+    apiVersion: 3,
     title: digiBlocksData.blocks['lottie'].title,
     category: 'digiblocks',
     icon: {
@@ -79,25 +79,21 @@ registerBlockType('digiblocks/lottie', {
             default: 1
         },
         width: {
-            type: 'object',
-            default: {
-                desktop: 300,
-                tablet: 300,
-                mobile: 300
-            }
-        },
-        widthUnit: {
-            type: 'string',
-            default: 'px'
-        },
-        height: {
-            type: 'object',
-            default: {
-                desktop: 300,
-                tablet: 300,
-                mobile: 300
-            }
-        },
+			type: 'object',
+			default: {
+				desktop: { value: 300, unit: 'px' },
+				tablet: { value: '', unit: '' },
+				mobile: { value: '', unit: '' }
+			}
+		},
+		height: {
+			type: 'object',
+			default: {
+				desktop: { value: 300, unit: 'px' },
+				tablet: { value: '', unit: '' },
+				mobile: { value: '', unit: '' }
+			}
+		},
         heightUnit: {
             type: 'string',
             default: 'px'
@@ -154,7 +150,19 @@ registerBlockType('digiblocks/lottie', {
             type: 'string',
             default: '#e0e0e0'
         },
-        shadow: {
+        boxShadow: {
+            type: 'object',
+            default: {
+                enable: false,
+                color: 'rgba(0, 0, 0, 0.1)',
+                horizontal: 0,
+                vertical: 0,
+                blur: 0,
+                spread: 0,
+                position: 'outset',
+            }
+        },
+        boxShadowHover: {
             type: 'object',
             default: {
                 enable: false,
@@ -162,31 +170,118 @@ registerBlockType('digiblocks/lottie', {
                 horizontal: 0,
                 vertical: 0,
                 blur: 0,
-                spread: 0
+                spread: 0,
+                position: 'outset',
             }
         },
         animation: {
             type: 'string',
             default: 'none'
-        }
-    },
-    example: {
-        attributes: {
-            lottieSource: 'https://lottie.host/74c2e0cc-daa3-4269-b9a8-3205d6cd70d6/V7KchLpRt2.lottie',
-            autoplay: true,
-            loop: true,
-            width: {
-                desktop: 300,
-                tablet: 300,
-                mobile: 300
+        },
+		animationDuration: {
+			type: 'string',
+			default: 'normal'
+		},
+		animationDelay: {
+			type: 'number',
+			default: ''
+		},
+        position: {
+            type: 'string',
+            default: 'default',
+        },
+        horizontalOrientation: {
+            type: 'string',
+            default: 'left',
+        },
+        horizontalOffset: {
+            type: 'object',
+            default: {
+                desktop: { value: 0, unit: 'px' },
+                tablet: { value: '', unit: 'px' },
+                mobile: { value: '', unit: 'px' },
             },
-            height: {
-                desktop: 300,
-                tablet: 300,
-                mobile: 300
+        },
+        verticalOrientation: {
+            type: 'string',
+            default: 'top',
+        },
+        verticalOffset: {
+            type: 'object',
+            default: {
+                desktop: { value: 0, unit: 'px' },
+                tablet: { value: '', unit: 'px' },
+                mobile: { value: '', unit: 'px' },
+            },
+        },
+        zIndex: {
+            type: 'number',
+            default: '',
+        },
+		transform: {
+            type: 'object',
+            default: {
+                rotate: { desktop: '', tablet: '', mobile: '' },
+                rotate3d: false,
+                rotateX: { desktop: '', tablet: '', mobile: '' },
+                rotateY: { desktop: '', tablet: '', mobile: '' },
+                perspective: { desktop: '', tablet: '', mobile: '' },
+                offsetX: { desktop: { value: '', unit: 'px' }, tablet: { value: '', unit: 'px' }, mobile: { value: '', unit: 'px' } },
+                offsetY: { desktop: { value: '', unit: 'px' }, tablet: { value: '', unit: 'px' }, mobile: { value: '', unit: 'px' } },
+                keepProportions: true,
+                scale: { desktop: '', tablet: '', mobile: '' },
+                scaleX: { desktop: '', tablet: '', mobile: '' },
+                scaleY: { desktop: '', tablet: '', mobile: '' },
+                skewX: { desktop: '', tablet: '', mobile: '' },
+                skewY: { desktop: '', tablet: '', mobile: '' },
+                flipHorizontal: false,
+                flipVertical: false,
+                xAnchor: { desktop: 'center', tablet: '', mobile: '' },
+                yAnchor: { desktop: 'center', tablet: '', mobile: '' },
+                transitionDuration: ''
+            }
+        },
+        transformHover: {
+            type: 'object',
+            default: {
+                rotate: { desktop: '', tablet: '', mobile: '' },
+                rotate3d: false,
+                rotateX: { desktop: '', tablet: '', mobile: '' },
+                rotateY: { desktop: '', tablet: '', mobile: '' },
+                perspective: { desktop: '', tablet: '', mobile: '' },
+                offsetX: { desktop: { value: '', unit: 'px' }, tablet: { value: '', unit: 'px' }, mobile: { value: '', unit: 'px' } },
+                offsetY: { desktop: { value: '', unit: 'px' }, tablet: { value: '', unit: 'px' }, mobile: { value: '', unit: 'px' } },
+                keepProportions: true,
+                scale: { desktop: '', tablet: '', mobile: '' },
+                scaleX: { desktop: '', tablet: '', mobile: '' },
+                scaleY: { desktop: '', tablet: '', mobile: '' },
+                skewX: { desktop: '', tablet: '', mobile: '' },
+                skewY: { desktop: '', tablet: '', mobile: '' },
+                flipHorizontal: false,
+                flipVertical: false,
+                xAnchor: { desktop: 'center', tablet: '', mobile: '' },
+                yAnchor: { desktop: 'center', tablet: '', mobile: '' },
+                transitionDuration: ''
             }
         },
     },
+    example: {
+		attributes: {
+			lottieSource: 'https://lottie.host/74c2e0cc-daa3-4269-b9a8-3205d6cd70d6/V7KchLpRt2.lottie',
+			autoplay: true,
+			loop: true,
+			width: {
+				desktop: { value: 300, unit: 'px' },
+				tablet: { value: '', unit: '' },
+				mobile: { value: '', unit: '' }
+			},
+			height: {
+				desktop: { value: 300, unit: 'px' },
+				tablet: { value: '', unit: '' },
+				mobile: { value: '', unit: '' }
+			}
+		},
+	},
     edit: LottieEdit,
     save: LottieSave,
 });

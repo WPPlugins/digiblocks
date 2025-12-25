@@ -12,7 +12,7 @@ import SeparatorSave from './save';
  * Register Separator block
  */
 registerBlockType('digiblocks/separator', {
-    apiVersion: 2,
+    apiVersion: 3,
     title: digiBlocksData.blocks['separator'].title,
     category: 'digiblocks',
     icon: {
@@ -84,37 +84,29 @@ registerBlockType('digiblocks/separator', {
             default: '#333333'
         },
         width: {
-            type: 'object',
-            default: {
-                desktop: 100,
-                tablet: '',
-                mobile: ''
-            }
-        },
-        widthUnit: {
-            type: 'string',
-            default: '%'
-        },
-        height: {
-            type: 'object',
-            default: {
-                desktop: 3,
-                tablet: '',
-                mobile: ''
-            }
-        },
-        heightUnit: {
-            type: 'string',
-            default: 'px'
-        },
-        borderRadius: {
-            type: 'object',
-            default: {
-                desktop: 0,
-                tablet: '',
-                mobile: ''
-            }
-        },
+			type: 'object',
+			default: {
+				desktop: { value: 100, unit: '%' },
+				tablet: { value: '', unit: '' },
+				mobile: { value: '', unit: '' }
+			}
+		},
+		height: {
+			type: 'object',
+			default: {
+				desktop: { value: 3, unit: 'px' },
+				tablet: { value: '', unit: '' },
+				mobile: { value: '', unit: '' }
+			}
+		},
+		borderRadius: {
+			type: 'object',
+			default: {
+				desktop: { value: 0, unit: 'px' },
+				tablet: { value: '', unit: '' },
+				mobile: { value: '', unit: '' }
+			}
+		},
         margin: {
             type: 'object',
             default: {
@@ -143,20 +135,25 @@ registerBlockType('digiblocks/separator', {
             type: 'string',
             default: 'none'
         },
+		animationDuration: {
+			type: 'string',
+			default: 'normal'
+		},
+		animationDelay: {
+			type: 'number',
+			default: ''
+		},
         typography: {
             type: 'object',
             default: {
                 fontFamily: '',
-                fontSize: { desktop: 16, tablet: '', mobile: '' },
-                fontSizeUnit: 'px',
+                fontSize: { desktop: { value: 16, unit: 'px' }, tablet: { value: '', unit: 'px' }, mobile: { value: '', unit: 'px' } },
                 fontWeight: '',
                 fontStyle: 'normal',
                 textTransform: '',
                 textDecoration: '',
-                lineHeight: { desktop: 1.5, tablet: '', mobile: '' },
-                lineHeightUnit: 'em',
-                letterSpacing: { desktop: 0, tablet: '', mobile: '' },
-                letterSpacingUnit: 'px'
+                lineHeight: { desktop: { value: 1.5, unit: 'em' }, tablet: { value: '', unit: 'em' }, mobile: { value: '', unit: 'em' } },
+                letterSpacing: { desktop: { value: '', unit: 'px' }, tablet: { value: '', unit: 'px' }, mobile: { value: '', unit: 'px' } }
             }
         },
         iconSize: {
@@ -174,20 +171,106 @@ registerBlockType('digiblocks/separator', {
                 tablet: '',
                 mobile: ''
             }
-        }
+        },
+        position: {
+            type: 'string',
+            default: 'default',
+        },
+        horizontalOrientation: {
+            type: 'string',
+            default: 'left',
+        },
+        horizontalOffset: {
+            type: 'object',
+            default: {
+                desktop: { value: 0, unit: 'px' },
+                tablet: { value: '', unit: 'px' },
+                mobile: { value: '', unit: 'px' },
+            },
+        },
+        verticalOrientation: {
+            type: 'string',
+            default: 'top',
+        },
+        verticalOffset: {
+            type: 'object',
+            default: {
+                desktop: { value: 0, unit: 'px' },
+                tablet: { value: '', unit: 'px' },
+                mobile: { value: '', unit: 'px' },
+            },
+        },
+        zIndex: {
+            type: 'number',
+            default: '',
+        },
+		transform: {
+            type: 'object',
+            default: {
+                rotate: { desktop: '', tablet: '', mobile: '' },
+                rotate3d: false,
+                rotateX: { desktop: '', tablet: '', mobile: '' },
+                rotateY: { desktop: '', tablet: '', mobile: '' },
+                perspective: { desktop: '', tablet: '', mobile: '' },
+                offsetX: { desktop: { value: '', unit: 'px' }, tablet: { value: '', unit: 'px' }, mobile: { value: '', unit: 'px' } },
+                offsetY: { desktop: { value: '', unit: 'px' }, tablet: { value: '', unit: 'px' }, mobile: { value: '', unit: 'px' } },
+                keepProportions: true,
+                scale: { desktop: '', tablet: '', mobile: '' },
+                scaleX: { desktop: '', tablet: '', mobile: '' },
+                scaleY: { desktop: '', tablet: '', mobile: '' },
+                skewX: { desktop: '', tablet: '', mobile: '' },
+                skewY: { desktop: '', tablet: '', mobile: '' },
+                flipHorizontal: false,
+                flipVertical: false,
+                xAnchor: { desktop: 'center', tablet: '', mobile: '' },
+                yAnchor: { desktop: 'center', tablet: '', mobile: '' },
+                transitionDuration: ''
+            }
+        },
+        transformHover: {
+            type: 'object',
+            default: {
+                rotate: { desktop: '', tablet: '', mobile: '' },
+                rotate3d: false,
+                rotateX: { desktop: '', tablet: '', mobile: '' },
+                rotateY: { desktop: '', tablet: '', mobile: '' },
+                perspective: { desktop: '', tablet: '', mobile: '' },
+                offsetX: { desktop: { value: '', unit: 'px' }, tablet: { value: '', unit: 'px' }, mobile: { value: '', unit: 'px' } },
+                offsetY: { desktop: { value: '', unit: 'px' }, tablet: { value: '', unit: 'px' }, mobile: { value: '', unit: 'px' } },
+                keepProportions: true,
+                scale: { desktop: '', tablet: '', mobile: '' },
+                scaleX: { desktop: '', tablet: '', mobile: '' },
+                scaleY: { desktop: '', tablet: '', mobile: '' },
+                skewX: { desktop: '', tablet: '', mobile: '' },
+                skewY: { desktop: '', tablet: '', mobile: '' },
+                flipHorizontal: false,
+                flipVertical: false,
+                xAnchor: { desktop: 'center', tablet: '', mobile: '' },
+                yAnchor: { desktop: 'center', tablet: '', mobile: '' },
+                transitionDuration: ''
+            }
+        },
     },
     example: {
-        attributes: {
-            separatorStyle: 'gradient',
-            primaryColor: '#1e73be',
-            secondaryColor: '#f0f0f0',
-            width: { desktop: 80 },
-            height: { desktop: 4 },
-            contentType: 'text',
-            content: 'Section',
-            textColor: '#333333'
-        }
-    },
+		attributes: {
+			separatorStyle: 'gradient',
+			primaryColor: '#1e73be',
+			secondaryColor: '#f0f0f0',
+			width: { 
+				desktop: { value: 80, unit: '%' },
+				tablet: { value: '', unit: '' },
+				mobile: { value: '', unit: '' }
+			},
+			height: { 
+				desktop: { value: 4, unit: 'px' },
+				tablet: { value: '', unit: '' },
+				mobile: { value: '', unit: '' }
+			},
+			contentType: 'text',
+			content: 'Section',
+			textColor: '#333333'
+		}
+	},
     edit: SeparatorEdit,
     save: SeparatorSave,
 });

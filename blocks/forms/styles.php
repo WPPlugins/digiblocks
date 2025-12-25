@@ -17,6 +17,22 @@ $visibility                = isset( $attrs['visibility'] ) ? $attrs['visibility'
     'tablet'  => false,
     'mobile'  => false,
 ];
+$position                = isset( $attrs['position'] ) ? $attrs['position'] : 'default';
+$horizontalOrientation   = isset( $attrs['horizontalOrientation'] ) ? $attrs['horizontalOrientation'] : 'left';
+$horizontalOffset        = isset( $attrs['horizontalOffset'] ) ? $attrs['horizontalOffset'] : array(
+	'desktop' => array( 'value' => 0, 'unit' => 'px' ),
+	'tablet'  => array( 'value' => '', 'unit' => 'px' ),
+	'mobile'  => array( 'value' => '', 'unit' => 'px' ),
+);
+$verticalOrientation     = isset( $attrs['verticalOrientation'] ) ? $attrs['verticalOrientation'] : 'top';
+$verticalOffset          = isset( $attrs['verticalOffset'] ) ? $attrs['verticalOffset'] : array(
+	'desktop' => array( 'value' => 0, 'unit' => 'px' ),
+	'tablet'  => array( 'value' => '', 'unit' => 'px' ),
+	'mobile'  => array( 'value' => '', 'unit' => 'px' ),
+);
+$zIndex                  = isset( $attrs['zIndex'] ) ? $attrs['zIndex'] : '';
+$transform               = isset( $attrs['transform'] ) ? $attrs['transform'] : array();
+$transformHover          = isset( $attrs['transformHover'] ) ? $attrs['transformHover'] : array();
 $backgroundColor           = isset( $attrs['backgroundColor'] ) ? $attrs['backgroundColor'] : '#ffffff';
 $textColor                 = isset( $attrs['textColor'] ) ? $attrs['textColor'] : '';
 $labelColor                = isset( $attrs['labelColor'] ) ? $attrs['labelColor'] : '';
@@ -218,19 +234,6 @@ $boxShadowHover = isset( $attrs['boxShadowHover'] ) ? $attrs['boxShadowHover'] :
     'position'   => 'outset',
 );
 
-// Get box shadow CSS
-$box_shadow_css = 'none';
-if ( $boxShadow['enable'] ) {
-    $position = $boxShadow['position'] === 'inset' ? 'inset ' : '';
-    $box_shadow_css = $position . $boxShadow['horizontal'] . 'px ' . $boxShadow['vertical'] . 'px ' . $boxShadow['blur'] . 'px ' . $boxShadow['spread'] . 'px ' . $boxShadow['color'];
-}
-
-$box_shadow_hover_css = 'none';
-if ( $boxShadowHover['enable'] ) {
-    $position = $boxShadowHover['position'] === 'inset' ? 'inset ' : '';
-    $box_shadow_hover_css = $position . $boxShadowHover['horizontal'] . 'px ' . $boxShadowHover['vertical'] . 'px ' . $boxShadowHover['blur'] . 'px ' . $boxShadowHover['spread'] . 'px ' . $boxShadowHover['color'];
-}
-
 // CSS Output
 ob_start();
 ?>
@@ -248,17 +251,15 @@ ob_start();
 	<?php echo esc_attr( digiblocks_get_dimensions( $borderRadius, 'border-radius', 'desktop' ) ); ?>
 	<?php echo esc_attr( digiblocks_get_dimensions( $padding, 'padding', 'desktop' ) ); ?>
 	<?php echo esc_attr( digiblocks_get_dimensions( $margin, 'margin', 'desktop' ) ); ?>
-    <?php if ($boxShadow['enable']) : ?>
-        box-shadow: <?php echo esc_attr( $box_shadow_css ); ?>;
-		transition: all .3s ease;
+    <?php if ( isset( $boxShadow['enable'] ) && $boxShadow['enable'] ) : ?>
+    box-shadow: <?php echo esc_attr( digiblocks_get_box_shadow_css( $boxShadow ) ); ?>;
     <?php endif; ?>
-    transition: all 0.3s ease;
     width: 100%;
     <?php if ( !empty($typography['fontFamily']) ) : ?>
     font-family: <?php echo esc_attr( $typography['fontFamily'] ); ?>;
     <?php endif; ?>
-    <?php if ( !empty($typography['fontSize']) && !empty($typography['fontSize']['desktop']) ) : ?>
-    font-size: <?php echo esc_attr( $typography['fontSize']['desktop'] . (!empty($typography['fontSizeUnit']) ? $typography['fontSizeUnit'] : 'px') ); ?>;
+    <?php if ( isset( $typography['fontSize'] ) && is_array( $typography['fontSize'] ) && isset( $typography['fontSize']['desktop'] ) && isset( $typography['fontSize']['desktop']['value'] ) && $typography['fontSize']['desktop']['value'] !== '' ) : ?>
+    font-size: <?php echo esc_attr( $typography['fontSize']['desktop']['value'] . ( $typography['fontSize']['desktop']['unit'] ?? 'px' ) ); ?>;
     <?php endif; ?>
     <?php if ( !empty($typography['fontWeight']) ) : ?>
     font-weight: <?php echo esc_attr( $typography['fontWeight'] ); ?>;
@@ -272,17 +273,71 @@ ob_start();
     <?php if ( !empty($typography['textDecoration']) ) : ?>
     text-decoration: <?php echo esc_attr( $typography['textDecoration'] ); ?>;
     <?php endif; ?>
-    <?php if ( !empty($typography['lineHeight']) && !empty($typography['lineHeight']['desktop']) ) : ?>
-    line-height: <?php echo esc_attr( $typography['lineHeight']['desktop'] . (!empty($typography['lineHeightUnit']) ? $typography['lineHeightUnit'] : 'em') ); ?>;
+    <?php if ( isset( $typography['lineHeight'] ) && is_array( $typography['lineHeight'] ) && isset( $typography['lineHeight']['desktop'] ) && isset( $typography['lineHeight']['desktop']['value'] ) && $typography['lineHeight']['desktop']['value'] !== '' ) : ?>
+    line-height: <?php echo esc_attr( $typography['lineHeight']['desktop']['value'] . ( $typography['lineHeight']['desktop']['unit'] ?? 'em' ) ); ?>;
     <?php endif; ?>
-    <?php if ( !empty($typography['letterSpacing']) && !empty($typography['letterSpacing']['desktop']) ) : ?>
-    letter-spacing: <?php echo esc_attr( $typography['letterSpacing']['desktop'] . (!empty($typography['letterSpacingUnit']) ? $typography['letterSpacingUnit'] : 'px') ); ?>;
+    <?php if ( isset( $typography['letterSpacing'] ) && is_array( $typography['letterSpacing'] ) && isset( $typography['letterSpacing']['desktop'] ) && isset( $typography['letterSpacing']['desktop']['value'] ) && $typography['letterSpacing']['desktop']['value'] !== '' ) : ?>
+    letter-spacing: <?php echo esc_attr( $typography['letterSpacing']['desktop']['value'] . ( $typography['letterSpacing']['desktop']['unit'] ?? 'px' ) ); ?>;
     <?php endif; ?>
+    <?php if ( $position && 'default' !== $position ) : ?>
+        position: <?php echo esc_attr( $position ); ?>;
+        <?php
+        $h_value = isset( $horizontalOffset['desktop'] ) && is_array( $horizontalOffset['desktop'] ) && isset( $horizontalOffset['desktop']['value'] ) && '' !== $horizontalOffset['desktop']['value'] ? $horizontalOffset['desktop']['value'] : '0';
+        $h_unit = isset( $horizontalOffset['desktop'] ) && is_array( $horizontalOffset['desktop'] ) && isset( $horizontalOffset['desktop']['unit'] ) ? $horizontalOffset['desktop']['unit'] : 'px';
+        if ( '' !== $h_value ) :
+            if ( 'left' === $horizontalOrientation ) :
+        ?>
+        left: <?php echo esc_attr( $h_value . ( $h_unit !== null ? $h_unit : '' ) ); ?>;
+        <?php else : ?>
+        right: <?php echo esc_attr( $h_value . ( $h_unit !== null ? $h_unit : '' ) ); ?>;
+        <?php
+            endif;
+        endif;
+        
+        $v_value = isset( $verticalOffset['desktop'] ) && is_array( $verticalOffset['desktop'] ) && isset( $verticalOffset['desktop']['value'] ) && '' !== $verticalOffset['desktop']['value'] ? $verticalOffset['desktop']['value'] : '0';
+        $v_unit = isset( $verticalOffset['desktop'] ) && is_array( $verticalOffset['desktop'] ) && isset( $verticalOffset['desktop']['unit'] ) ? $verticalOffset['desktop']['unit'] : 'px';
+        if ( '' !== $v_value ) :
+            if ( 'top' === $verticalOrientation ) :
+        ?>
+        top: <?php echo esc_attr( $v_value . ( $v_unit !== null ? $v_unit : '' ) ); ?>;
+        <?php else : ?>
+        bottom: <?php echo esc_attr( $v_value . ( $v_unit !== null ? $v_unit : '' ) ); ?>;
+        <?php
+            endif;
+        endif;
+        ?>
+    <?php endif; ?>
+    <?php if ( '' !== $zIndex && null !== $zIndex ) : ?>
+        z-index: <?php echo esc_attr( $zIndex ); ?>;
+    <?php endif; ?>
+	<?php
+    $transform_value = digiblocks_get_transform_css( $transform, 'desktop' );
+    if ( ! empty( $transform_value ) ) :
+    ?>
+    transform: <?php echo esc_attr( $transform_value ); ?>;
+    transform-origin: <?php echo esc_attr( digiblocks_get_transform_origin( $transform, 'desktop' ) ); ?>;
+    <?php endif; ?>
+    <?php if ( ! empty( $transformHover ) && isset( $transformHover['transitionDuration'] ) && '' !== $transformHover['transitionDuration'] && null !== $transformHover['transitionDuration'] ) : ?>
+	transition: all <?php echo esc_attr( $transformHover['transitionDuration'] ); ?>ms ease;
+	<?php else : ?>
+    transition: all 0.3s ease;
+	<?php endif; ?>
 }
 
-<?php if ($boxShadowHover['enable']) : ?>
-.<?php echo esc_attr($id); ?>:hover {
-    box-shadow: <?php echo esc_attr( $box_shadow_hover_css ); ?>;
+<?php
+$has_box_shadow_hover = isset( $boxShadowHover['enable'] ) && $boxShadowHover['enable'];
+$transform_hover_value = digiblocks_get_transform_css( $transformHover, 'desktop' );
+if ( $has_box_shadow_hover || ! empty( $transform_hover_value ) ) :
+?>
+.<?php echo esc_attr( $id ); ?>:hover {
+    <?php if ( $has_box_shadow_hover ) : ?>
+    box-shadow: <?php echo esc_attr( digiblocks_get_box_shadow_css( $boxShadowHover ) ); ?>;
+    <?php endif; ?>
+
+    <?php if ( ! empty( $transform_hover_value ) ) : ?>
+    transform: <?php echo esc_attr( $transform_hover_value ); ?>;
+    transform-origin: <?php echo esc_attr( digiblocks_get_transform_origin( $transformHover, 'desktop' ) ); ?>;
+    <?php endif; ?>
 }
 <?php endif; ?>
 
@@ -317,8 +372,8 @@ ob_start();
     <?php if ( !empty($textTypography['fontFamily']) ) : ?>
     font-family: <?php echo esc_attr( $textTypography['fontFamily'] ); ?>;
     <?php endif; ?>
-    <?php if ( !empty($textTypography['fontSize']) && !empty($textTypography['fontSize']['desktop']) ) : ?>
-    font-size: <?php echo esc_attr( $textTypography['fontSize']['desktop'] . (!empty($textTypography['fontSizeUnit']) ? $textTypography['fontSizeUnit'] : 'px') ); ?>;
+    <?php if ( isset( $textTypography['fontSize'] ) && is_array( $textTypography['fontSize'] ) && isset( $textTypography['fontSize']['desktop'] ) && isset( $textTypography['fontSize']['desktop']['value'] ) && $textTypography['fontSize']['desktop']['value'] !== '' ) : ?>
+    font-size: <?php echo esc_attr( $textTypography['fontSize']['desktop']['value'] . ( $textTypography['fontSize']['desktop']['unit'] ?? 'px' ) ); ?>;
     <?php endif; ?>
     <?php if ( !empty($textTypography['fontWeight']) ) : ?>
     font-weight: <?php echo esc_attr( $textTypography['fontWeight'] ); ?>;
@@ -332,11 +387,11 @@ ob_start();
     <?php if ( !empty($textTypography['textDecoration']) ) : ?>
     text-decoration: <?php echo esc_attr( $textTypography['textDecoration'] ); ?>;
     <?php endif; ?>
-    <?php if ( !empty($textTypography['lineHeight']) && !empty($textTypography['lineHeight']['desktop']) ) : ?>
-    line-height: <?php echo esc_attr( $textTypography['lineHeight']['desktop'] . (!empty($textTypography['lineHeightUnit']) ? $textTypography['lineHeightUnit'] : 'em') ); ?>;
+    <?php if ( isset( $textTypography['lineHeight'] ) && is_array( $textTypography['lineHeight'] ) && isset( $textTypography['lineHeight']['desktop'] ) && isset( $textTypography['lineHeight']['desktop']['value'] ) && $textTypography['lineHeight']['desktop']['value'] !== '' ) : ?>
+    line-height: <?php echo esc_attr( $textTypography['lineHeight']['desktop']['value'] . ( $textTypography['lineHeight']['desktop']['unit'] ?? 'em' ) ); ?>;
     <?php endif; ?>
-    <?php if ( !empty($textTypography['letterSpacing']) && !empty($textTypography['letterSpacing']['desktop']) ) : ?>
-    letter-spacing: <?php echo esc_attr( $textTypography['letterSpacing']['desktop'] . (!empty($textTypography['letterSpacingUnit']) ? $textTypography['letterSpacingUnit'] : 'px') ); ?>;
+    <?php if ( isset( $textTypography['letterSpacing'] ) && is_array( $textTypography['letterSpacing'] ) && isset( $textTypography['letterSpacing']['desktop'] ) && isset( $textTypography['letterSpacing']['desktop']['value'] ) && $textTypography['letterSpacing']['desktop']['value'] !== '' ) : ?>
+    letter-spacing: <?php echo esc_attr( $textTypography['letterSpacing']['desktop']['value'] . ( $textTypography['letterSpacing']['desktop']['unit'] ?? 'px' ) ); ?>;
     <?php endif; ?>
 }
 
@@ -366,8 +421,8 @@ ob_start();
     <?php if ( !empty($typography['fontFamily']) ) : ?>
     font-family: <?php echo esc_attr( $typography['fontFamily'] ); ?>;
     <?php endif; ?>
-    <?php if ( !empty($typography['fontSize']) && !empty($typography['fontSize']['desktop']) ) : ?>
-    font-size: <?php echo esc_attr( $typography['fontSize']['desktop'] . (!empty($typography['fontSizeUnit']) ? $typography['fontSizeUnit'] : 'px') ); ?>;
+    <?php if ( isset( $typography['fontSize'] ) && is_array( $typography['fontSize'] ) && isset( $typography['fontSize']['desktop'] ) && isset( $typography['fontSize']['desktop']['value'] ) && $typography['fontSize']['desktop']['value'] !== '' ) : ?>
+    font-size: <?php echo esc_attr( $typography['fontSize']['desktop']['value'] . ( $typography['fontSize']['desktop']['unit'] ?? 'px' ) ); ?>;
     <?php endif; ?>
     <?php if ( !empty($typography['fontWeight']) ) : ?>
     font-weight: <?php echo esc_attr( $typography['fontWeight'] ); ?>;
@@ -381,11 +436,11 @@ ob_start();
     <?php if ( !empty($typography['textDecoration']) ) : ?>
     text-decoration: <?php echo esc_attr( $typography['textDecoration'] ); ?>;
     <?php endif; ?>
-    <?php if ( !empty($typography['lineHeight']) && !empty($typography['lineHeight']['desktop']) ) : ?>
-    line-height: <?php echo esc_attr( $typography['lineHeight']['desktop'] . (!empty($typography['lineHeightUnit']) ? $typography['lineHeightUnit'] : 'em') ); ?>;
+    <?php if ( isset( $typography['lineHeight'] ) && is_array( $typography['lineHeight'] ) && isset( $typography['lineHeight']['desktop'] ) && isset( $typography['lineHeight']['desktop']['value'] ) && $typography['lineHeight']['desktop']['value'] !== '' ) : ?>
+    line-height: <?php echo esc_attr( $typography['lineHeight']['desktop']['value'] . ( $typography['lineHeight']['desktop']['unit'] ?? 'em' ) ); ?>;
     <?php endif; ?>
-    <?php if ( !empty($typography['letterSpacing']) && !empty($typography['letterSpacing']['desktop']) ) : ?>
-    letter-spacing: <?php echo esc_attr( $typography['letterSpacing']['desktop'] . (!empty($typography['letterSpacingUnit']) ? $typography['letterSpacingUnit'] : 'px') ); ?>;
+    <?php if ( isset( $typography['letterSpacing'] ) && is_array( $typography['letterSpacing'] ) && isset( $typography['letterSpacing']['desktop'] ) && isset( $typography['letterSpacing']['desktop']['value'] ) && $typography['letterSpacing']['desktop']['value'] !== '' ) : ?>
+    letter-spacing: <?php echo esc_attr( $typography['letterSpacing']['desktop']['value'] . ( $typography['letterSpacing']['desktop']['unit'] ?? 'px' ) ); ?>;
     <?php endif; ?>
 }
 
@@ -439,8 +494,8 @@ ob_start();
     <?php if ( !empty($buttonTypography['fontFamily']) ) : ?>
     font-family: <?php echo esc_attr( $buttonTypography['fontFamily'] ); ?>;
     <?php endif; ?>
-    <?php if ( !empty($buttonTypography['fontSize']) && !empty($buttonTypography['fontSize']['desktop']) ) : ?>
-    font-size: <?php echo esc_attr( $buttonTypography['fontSize']['desktop'] . (!empty($buttonTypography['fontSizeUnit']) ? $buttonTypography['fontSizeUnit'] : 'px') ); ?>;
+    <?php if ( isset( $buttonTypography['fontSize'] ) && is_array( $buttonTypography['fontSize'] ) && isset( $buttonTypography['fontSize']['desktop'] ) && isset( $buttonTypography['fontSize']['desktop']['value'] ) && $buttonTypography['fontSize']['desktop']['value'] !== '' ) : ?>
+    font-size: <?php echo esc_attr( $buttonTypography['fontSize']['desktop']['value'] . ( $buttonTypography['fontSize']['desktop']['unit'] ?? 'px' ) ); ?>;
     <?php endif; ?>
     <?php if ( !empty($buttonTypography['fontWeight']) ) : ?>
     font-weight: <?php echo esc_attr( $buttonTypography['fontWeight'] ); ?>;
@@ -454,11 +509,11 @@ ob_start();
     <?php if ( !empty($buttonTypography['textDecoration']) ) : ?>
     text-decoration: <?php echo esc_attr( $buttonTypography['textDecoration'] ); ?>;
     <?php endif; ?>
-    <?php if ( !empty($buttonTypography['lineHeight']) && !empty($buttonTypography['lineHeight']['desktop']) ) : ?>
-    line-height: <?php echo esc_attr( $buttonTypography['lineHeight']['desktop'] . (!empty($buttonTypography['lineHeightUnit']) ? $buttonTypography['lineHeightUnit'] : 'em') ); ?>;
+    <?php if ( isset( $buttonTypography['lineHeight'] ) && is_array( $buttonTypography['lineHeight'] ) && isset( $buttonTypography['lineHeight']['desktop'] ) && isset( $buttonTypography['lineHeight']['desktop']['value'] ) && $buttonTypography['lineHeight']['desktop']['value'] !== '' ) : ?>
+    line-height: <?php echo esc_attr( $buttonTypography['lineHeight']['desktop']['value'] . ( $buttonTypography['lineHeight']['desktop']['unit'] ?? 'em' ) ); ?>;
     <?php endif; ?>
-    <?php if ( !empty($buttonTypography['letterSpacing']) && !empty($buttonTypography['letterSpacing']['desktop']) ) : ?>
-    letter-spacing: <?php echo esc_attr( $buttonTypography['letterSpacing']['desktop'] . (!empty($buttonTypography['letterSpacingUnit']) ? $buttonTypography['letterSpacingUnit'] : 'px') ); ?>;
+    <?php if ( isset( $buttonTypography['letterSpacing'] ) && is_array( $buttonTypography['letterSpacing'] ) && isset( $buttonTypography['letterSpacing']['desktop'] ) && isset( $buttonTypography['letterSpacing']['desktop']['value'] ) && $buttonTypography['letterSpacing']['desktop']['value'] !== '' ) : ?>
+    letter-spacing: <?php echo esc_attr( $buttonTypography['letterSpacing']['desktop']['value'] . ( $buttonTypography['letterSpacing']['desktop']['unit'] ?? 'px' ) ); ?>;
     <?php endif; ?>
     <?php if ( 'full' === $buttonAlign ) : ?>
     width: 100%;
@@ -572,16 +627,60 @@ ob_start();
 		<?php if ( 'none' !== $borderStyle ) : ?>
 		<?php echo esc_attr( digiblocks_get_dimensions( $borderWidth, 'border-width', 'tablet' ) ); ?>
 		<?php endif; ?>
-        <?php if ( !empty($typography['fontSize']) && !empty($typography['fontSize']['tablet']) ) : ?>
-        font-size: <?php echo esc_attr( $typography['fontSize']['tablet'] . (!empty($typography['fontSizeUnit']) ? $typography['fontSizeUnit'] : 'px') ); ?>;
+        <?php if ( isset( $typography['fontSize'] ) && is_array( $typography['fontSize'] ) && isset( $typography['fontSize']['tablet'] ) && isset( $typography['fontSize']['tablet']['value'] ) && $typography['fontSize']['tablet']['value'] !== '' ) : ?>
+        font-size: <?php echo esc_attr( $typography['fontSize']['tablet']['value'] . ( $typography['fontSize']['tablet']['unit'] ?? 'px' ) ); ?>;
         <?php endif; ?>
-        <?php if ( !empty($typography['lineHeight']) && !empty($typography['lineHeight']['tablet']) ) : ?>
-        line-height: <?php echo esc_attr( $typography['lineHeight']['tablet'] . (!empty($typography['lineHeightUnit']) ? $typography['lineHeightUnit'] : 'em') ); ?>;
+        <?php if ( isset( $typography['lineHeight'] ) && is_array( $typography['lineHeight'] ) && isset( $typography['lineHeight']['tablet'] ) && isset( $typography['lineHeight']['tablet']['value'] ) && $typography['lineHeight']['tablet']['value'] !== '' ) : ?>
+        line-height: <?php echo esc_attr( $typography['lineHeight']['tablet']['value'] . ( $typography['lineHeight']['tablet']['unit'] ?? 'em' ) ); ?>;
         <?php endif; ?>
-        <?php if ( !empty($typography['letterSpacing']) && !empty($typography['letterSpacing']['tablet']) ) : ?>
-        letter-spacing: <?php echo esc_attr( $typography['letterSpacing']['tablet'] . (!empty($typography['letterSpacingUnit']) ? $typography['letterSpacingUnit'] : 'px') ); ?>;
+        <?php if ( isset( $typography['letterSpacing'] ) && is_array( $typography['letterSpacing'] ) && isset( $typography['letterSpacing']['tablet'] ) && isset( $typography['letterSpacing']['tablet']['value'] ) && $typography['letterSpacing']['tablet']['value'] !== '' ) : ?>
+        letter-spacing: <?php echo esc_attr( $typography['letterSpacing']['tablet']['value'] . ( $typography['letterSpacing']['tablet']['unit'] ?? 'px' ) ); ?>;
+        <?php endif; ?>
+        <?php if ( $position && 'default' !== $position ) : ?>
+            <?php
+            $h_value_tablet = isset( $horizontalOffset['tablet'] ) && is_array( $horizontalOffset['tablet'] ) && isset( $horizontalOffset['tablet']['value'] ) && '' !== $horizontalOffset['tablet']['value'] ? $horizontalOffset['tablet']['value'] : '';
+            $h_unit_tablet = isset( $horizontalOffset['tablet'] ) && is_array( $horizontalOffset['tablet'] ) && isset( $horizontalOffset['tablet']['unit'] ) ? $horizontalOffset['tablet']['unit'] : 'px';
+            if ( '' !== $h_value_tablet ) :
+                if ( 'left' === $horizontalOrientation ) :
+            ?>
+            left: <?php echo esc_attr( $h_value_tablet . $h_unit_tablet ); ?>;
+            <?php else : ?>
+            right: <?php echo esc_attr( $h_value_tablet . $h_unit_tablet ); ?>;
+            <?php
+                endif;
+            endif;
+            
+            $v_value_tablet = isset( $verticalOffset['tablet'] ) && is_array( $verticalOffset['tablet'] ) && isset( $verticalOffset['tablet']['value'] ) && '' !== $verticalOffset['tablet']['value'] ? $verticalOffset['tablet']['value'] : '';
+            $v_unit_tablet = isset( $verticalOffset['tablet'] ) && is_array( $verticalOffset['tablet'] ) && isset( $verticalOffset['tablet']['unit'] ) ? $verticalOffset['tablet']['unit'] : 'px';
+            if ( '' !== $v_value_tablet ) :
+                if ( 'top' === $verticalOrientation ) :
+            ?>
+            top: <?php echo esc_attr( $v_value_tablet . $v_unit_tablet ); ?>;
+            <?php else : ?>
+            bottom: <?php echo esc_attr( $v_value_tablet . $v_unit_tablet ); ?>;
+            <?php
+                endif;
+            endif;
+            ?>
+        <?php endif; ?>
+		<?php
+        $transform_value_tablet = digiblocks_get_transform_css( $transform, 'tablet' );
+        if ( ! empty( $transform_value_tablet ) ) :
+        ?>
+        transform: <?php echo esc_attr( $transform_value_tablet ); ?>;
+    	transform-origin: <?php echo esc_attr( digiblocks_get_transform_origin( $transform, 'tablet' ) ); ?>;
         <?php endif; ?>
     }
+
+	<?php
+	$transform_hover_value_tablet = digiblocks_get_transform_css( $transformHover, 'tablet' );
+	if ( ! empty( $transform_hover_value_tablet ) ) :
+	?>
+		.<?php echo esc_attr( $id ); ?>:hover {
+			transform: <?php echo esc_attr( $transform_hover_value_tablet ); ?>;
+    		transform-origin: <?php echo esc_attr( digiblocks_get_transform_origin( $transformHover, 'tablet' ) ); ?>;
+		}
+	<?php endif; ?>
     
     <?php if ( ! empty( $fieldGap['tablet'] ) ) : ?>
     .<?php echo esc_attr( $id ); ?> .digiblocks-form-fields {
@@ -594,14 +693,14 @@ ob_start();
         <?php if ( ! empty( $labelMargin['tablet'] ) ) : ?>
         margin-bottom: <?php echo esc_attr( $labelMargin['tablet'] ); ?>px;
 		<?php endif; ?>
-        <?php if ( !empty($textTypography['fontSize']) && !empty($textTypography['fontSize']['tablet']) ) : ?>
-        font-size: <?php echo esc_attr( $textTypography['fontSize']['tablet'] . (!empty($textTypography['fontSizeUnit']) ? $textTypography['fontSizeUnit'] : 'px') ); ?>;
+        <?php if ( isset( $textTypography['fontSize'] ) && is_array( $textTypography['fontSize'] ) && isset( $textTypography['fontSize']['tablet'] ) && isset( $textTypography['fontSize']['tablet']['value'] ) && $textTypography['fontSize']['tablet']['value'] !== '' ) : ?>
+        font-size: <?php echo esc_attr( $textTypography['fontSize']['tablet']['value'] . ( $textTypography['fontSize']['tablet']['unit'] ?? 'px' ) ); ?>;
         <?php endif; ?>
-        <?php if ( !empty($textTypography['lineHeight']) && !empty($textTypography['lineHeight']['tablet']) ) : ?>
-        line-height: <?php echo esc_attr( $textTypography['lineHeight']['tablet'] . (!empty($textTypography['lineHeightUnit']) ? $textTypography['lineHeightUnit'] : 'em') ); ?>;
+        <?php if ( isset( $textTypography['lineHeight'] ) && is_array( $textTypography['lineHeight'] ) && isset( $textTypography['lineHeight']['tablet'] ) && isset( $textTypography['lineHeight']['tablet']['value'] ) && $textTypography['lineHeight']['tablet']['value'] !== '' ) : ?>
+        line-height: <?php echo esc_attr( $textTypography['lineHeight']['tablet']['value'] . ( $textTypography['lineHeight']['tablet']['unit'] ?? 'em' ) ); ?>;
         <?php endif; ?>
-        <?php if ( !empty($textTypography['letterSpacing']) && !empty($textTypography['letterSpacing']['tablet']) ) : ?>
-        letter-spacing: <?php echo esc_attr( $textTypography['letterSpacing']['tablet'] . (!empty($textTypography['letterSpacingUnit']) ? $textTypography['letterSpacingUnit'] : 'px') ); ?>;
+        <?php if ( isset( $textTypography['letterSpacing'] ) && is_array( $textTypography['letterSpacing'] ) && isset( $textTypography['letterSpacing']['tablet'] ) && isset( $textTypography['letterSpacing']['tablet']['value'] ) && $textTypography['letterSpacing']['tablet']['value'] !== '' ) : ?>
+        letter-spacing: <?php echo esc_attr( $textTypography['letterSpacing']['tablet']['value'] . ( $textTypography['letterSpacing']['tablet']['unit'] ?? 'px' ) ); ?>;
         <?php endif; ?>
     }
     
@@ -613,17 +712,17 @@ ob_start();
 		<?php if ( 'none' !== $inputBorderStyle ) : ?>
 		<?php echo esc_attr( digiblocks_get_dimensions( $inputBorderWidth, 'border-width', 'tablet' ) ); ?>
 		<?php endif; ?>
-        <?php if ( !empty($typography['fontSize']) && !empty($typography['fontSize']['tablet']) ) : ?>
-        font-size: <?php echo esc_attr( $typography['fontSize']['tablet'] . (!empty($typography['fontSizeUnit']) ? $typography['fontSizeUnit'] : 'px') ); ?>;
+        <?php if ( isset( $typography['fontSize'] ) && is_array( $typography['fontSize'] ) && isset( $typography['fontSize']['tablet'] ) && isset( $typography['fontSize']['tablet']['value'] ) && $typography['fontSize']['tablet']['value'] !== '' ) : ?>
+        font-size: <?php echo esc_attr( $typography['fontSize']['tablet']['value'] . ( $typography['fontSize']['tablet']['unit'] ?? 'px' ) ); ?>;
         <?php endif; ?>
-        <?php if ( !empty($typography['lineHeight']) && !empty($typography['lineHeight']['tablet']) ) : ?>
-        line-height: <?php echo esc_attr( $typography['lineHeight']['tablet'] . (!empty($typography['lineHeightUnit']) ? $typography['lineHeightUnit'] : 'em') ); ?>;
+        <?php if ( isset( $typography['lineHeight'] ) && is_array( $typography['lineHeight'] ) && isset( $typography['lineHeight']['tablet'] ) && isset( $typography['lineHeight']['tablet']['value'] ) && $typography['lineHeight']['tablet']['value'] !== '' ) : ?>
+        line-height: <?php echo esc_attr( $typography['lineHeight']['tablet']['value'] . ( $typography['lineHeight']['tablet']['unit'] ?? 'em' ) ); ?>;
         <?php endif; ?>
-        <?php if ( !empty($typography['letterSpacing']) && !empty($typography['letterSpacing']['tablet']) ) : ?>
-        letter-spacing: <?php echo esc_attr( $typography['letterSpacing']['tablet'] . (!empty($typography['letterSpacingUnit']) ? $typography['letterSpacingUnit'] : 'px') ); ?>;
+        <?php if ( isset( $typography['letterSpacing'] ) && is_array( $typography['letterSpacing'] ) && isset( $typography['letterSpacing']['tablet'] ) && isset( $typography['letterSpacing']['tablet']['value'] ) && $typography['letterSpacing']['tablet']['value'] !== '' ) : ?>
+        letter-spacing: <?php echo esc_attr( $typography['letterSpacing']['tablet']['value'] . ( $typography['letterSpacing']['tablet']['unit'] ?? 'px' ) ); ?>;
         <?php endif; ?>
     }
-    
+
     <?php if ( ! empty( $fieldGap['tablet'] ) ) : ?>
     .<?php echo esc_attr( $id ); ?> .digiblocks-form-submit {
         margin-top: <?php echo esc_attr( $fieldGap['tablet'] ); ?>px;
@@ -631,17 +730,17 @@ ob_start();
 	<?php endif; ?>
     
     .<?php echo esc_attr( $id ); ?> .digiblocks-form-submit-button {
-        <?php if ( !empty($buttonTypography['fontSize']) && !empty($buttonTypography['fontSize']['tablet']) ) : ?>
-        font-size: <?php echo esc_attr( $buttonTypography['fontSize']['tablet'] . (!empty($buttonTypography['fontSizeUnit']) ? $buttonTypography['fontSizeUnit'] : 'px') ); ?>;
+        <?php if ( isset( $buttonTypography['fontSize'] ) && is_array( $buttonTypography['fontSize'] ) && isset( $buttonTypography['fontSize']['tablet'] ) && isset( $buttonTypography['fontSize']['tablet']['value'] ) && $buttonTypography['fontSize']['tablet']['value'] !== '' ) : ?>
+        font-size: <?php echo esc_attr( $buttonTypography['fontSize']['tablet']['value'] . ( $buttonTypography['fontSize']['tablet']['unit'] ?? 'px' ) ); ?>;
         <?php endif; ?>
-        <?php if ( !empty($buttonTypography['lineHeight']) && !empty($buttonTypography['lineHeight']['tablet']) ) : ?>
-        line-height: <?php echo esc_attr( $buttonTypography['lineHeight']['tablet'] . (!empty($buttonTypography['lineHeightUnit']) ? $buttonTypography['lineHeightUnit'] : 'em') ); ?>;
+        <?php if ( isset( $buttonTypography['lineHeight'] ) && is_array( $buttonTypography['lineHeight'] ) && isset( $buttonTypography['lineHeight']['tablet'] ) && isset( $buttonTypography['lineHeight']['tablet']['value'] ) && $buttonTypography['lineHeight']['tablet']['value'] !== '' ) : ?>
+        line-height: <?php echo esc_attr( $buttonTypography['lineHeight']['tablet']['value'] . ( $buttonTypography['lineHeight']['tablet']['unit'] ?? 'em' ) ); ?>;
         <?php endif; ?>
-        <?php if ( !empty($buttonTypography['letterSpacing']) && !empty($buttonTypography['letterSpacing']['tablet']) ) : ?>
-        letter-spacing: <?php echo esc_attr( $buttonTypography['letterSpacing']['tablet'] . (!empty($buttonTypography['letterSpacingUnit']) ? $buttonTypography['letterSpacingUnit'] : 'px') ); ?>;
+        <?php if ( isset( $buttonTypography['letterSpacing'] ) && is_array( $buttonTypography['letterSpacing'] ) && isset( $buttonTypography['letterSpacing']['tablet'] ) && isset( $buttonTypography['letterSpacing']['tablet']['value'] ) && $buttonTypography['letterSpacing']['tablet']['value'] !== '' ) : ?>
+        letter-spacing: <?php echo esc_attr( $buttonTypography['letterSpacing']['tablet']['value'] . ( $buttonTypography['letterSpacing']['tablet']['unit'] ?? 'px' ) ); ?>;
         <?php endif; ?>
     }
-    
+
     /* Field width classes for tablet */
     <?php if ( ! empty( $fieldGap['tablet'] ) ) : ?>
     .<?php echo esc_attr( $id ); ?> .digiblocks-field-width-75 {
@@ -675,16 +774,60 @@ ob_start();
 		<?php if ( 'none' !== $borderStyle ) : ?>
 		<?php echo esc_attr( digiblocks_get_dimensions( $borderWidth, 'border-width', 'mobile' ) ); ?>
 		<?php endif; ?>
-        <?php if ( !empty($typography['fontSize']) && !empty($typography['fontSize']['mobile']) ) : ?>
-        font-size: <?php echo esc_attr( $typography['fontSize']['mobile'] . (!empty($typography['fontSizeUnit']) ? $typography['fontSizeUnit'] : 'px') ); ?>;
+        <?php if ( isset( $typography['fontSize'] ) && is_array( $typography['fontSize'] ) && isset( $typography['fontSize']['mobile'] ) && isset( $typography['fontSize']['mobile']['value'] ) && $typography['fontSize']['mobile']['value'] !== '' ) : ?>
+        font-size: <?php echo esc_attr( $typography['fontSize']['mobile']['value'] . ( $typography['fontSize']['mobile']['unit'] ?? 'px' ) ); ?>;
         <?php endif; ?>
-        <?php if ( !empty($typography['lineHeight']) && !empty($typography['lineHeight']['mobile']) ) : ?>
-        line-height: <?php echo esc_attr( $typography['lineHeight']['mobile'] . (!empty($typography['lineHeightUnit']) ? $typography['lineHeightUnit'] : 'em') ); ?>;
+        <?php if ( isset( $typography['lineHeight'] ) && is_array( $typography['lineHeight'] ) && isset( $typography['lineHeight']['mobile'] ) && isset( $typography['lineHeight']['mobile']['value'] ) && $typography['lineHeight']['mobile']['value'] !== '' ) : ?>
+        line-height: <?php echo esc_attr( $typography['lineHeight']['mobile']['value'] . ( $typography['lineHeight']['mobile']['unit'] ?? 'em' ) ); ?>;
         <?php endif; ?>
-        <?php if ( !empty($typography['letterSpacing']) && !empty($typography['letterSpacing']['mobile']) ) : ?>
-        letter-spacing: <?php echo esc_attr( $typography['letterSpacing']['mobile'] . (!empty($typography['letterSpacingUnit']) ? $typography['letterSpacingUnit'] : 'px') ); ?>;
+        <?php if ( isset( $typography['letterSpacing'] ) && is_array( $typography['letterSpacing'] ) && isset( $typography['letterSpacing']['mobile'] ) && isset( $typography['letterSpacing']['mobile']['value'] ) && $typography['letterSpacing']['mobile']['value'] !== '' ) : ?>
+        letter-spacing: <?php echo esc_attr( $typography['letterSpacing']['mobile']['value'] . ( $typography['letterSpacing']['mobile']['unit'] ?? 'px' ) ); ?>;
+        <?php endif; ?>
+    	<?php if ( $position && 'default' !== $position ) : ?>
+            <?php
+            $h_value_mobile = isset( $horizontalOffset['mobile'] ) && is_array( $horizontalOffset['mobile'] ) && isset( $horizontalOffset['mobile']['value'] ) && '' !== $horizontalOffset['mobile']['value'] ? $horizontalOffset['mobile']['value'] : '';
+            $h_unit_mobile = isset( $horizontalOffset['mobile'] ) && is_array( $horizontalOffset['mobile'] ) && isset( $horizontalOffset['mobile']['unit'] ) ? $horizontalOffset['mobile']['unit'] : 'px';
+            if ( '' !== $h_value_mobile ) :
+                if ( 'left' === $horizontalOrientation ) :
+            ?>
+            left: <?php echo esc_attr( $h_value_mobile . $h_unit_mobile ); ?>;
+            <?php else : ?>
+            right: <?php echo esc_attr( $h_value_mobile . $h_unit_mobile ); ?>;
+            <?php
+                endif;
+            endif;
+            
+            $v_value_mobile = isset( $verticalOffset['mobile'] ) && is_array( $verticalOffset['mobile'] ) && isset( $verticalOffset['mobile']['value'] ) && '' !== $verticalOffset['mobile']['value'] ? $verticalOffset['mobile']['value'] : '';
+            $v_unit_mobile = isset( $verticalOffset['mobile'] ) && is_array( $verticalOffset['mobile'] ) && isset( $verticalOffset['mobile']['unit'] ) ? $verticalOffset['mobile']['unit'] : 'px';
+            if ( '' !== $v_value_mobile ) :
+                if ( 'top' === $verticalOrientation ) :
+            ?>
+            top: <?php echo esc_attr( $v_value_mobile . $v_unit_mobile ); ?>;
+            <?php else : ?>
+            bottom: <?php echo esc_attr( $v_value_mobile . $v_unit_mobile ); ?>;
+            <?php
+                endif;
+            endif;
+            ?>
+        <?php endif; ?>
+		<?php
+        $transform_value_mobile = digiblocks_get_transform_css( $transform, 'mobile' );
+        if ( ! empty( $transform_value_mobile ) ) :
+        ?>
+        transform: <?php echo esc_attr( $transform_value_mobile ); ?>;
+    	transform-origin: <?php echo esc_attr( digiblocks_get_transform_origin( $transform, 'mobile' ) ); ?>;
         <?php endif; ?>
     }
+
+	<?php
+	$transform_hover_value_mobile = digiblocks_get_transform_css( $transformHover, 'mobile' );
+	if ( ! empty( $transform_hover_value_mobile ) ) :
+	?>
+		.<?php echo esc_attr( $id ); ?>:hover {
+			transform: <?php echo esc_attr( $transform_hover_value_mobile ); ?>;
+    		transform-origin: <?php echo esc_attr( digiblocks_get_transform_origin( $transformHover, 'mobile' ) ); ?>;
+		}
+	<?php endif; ?>
     
     <?php if ( ! empty( $fieldGap['mobile'] ) ) : ?>
     .<?php echo esc_attr( $id ); ?> .digiblocks-form-fields {
@@ -697,17 +840,17 @@ ob_start();
         <?php if ( ! empty( $labelMargin['mobile'] ) ) : ?>
         margin-bottom: <?php echo esc_attr( $labelMargin['mobile'] ); ?>px;
 		<?php endif; ?>
-        <?php if ( !empty($textTypography['fontSize']) && !empty($textTypography['fontSize']['mobile']) ) : ?>
-        font-size: <?php echo esc_attr( $textTypography['fontSize']['mobile'] . (!empty($textTypography['fontSizeUnit']) ? $textTypography['fontSizeUnit'] : 'px') ); ?>;
+        <?php if ( isset( $textTypography['fontSize'] ) && is_array( $textTypography['fontSize'] ) && isset( $textTypography['fontSize']['mobile'] ) && isset( $textTypography['fontSize']['mobile']['value'] ) && $textTypography['fontSize']['mobile']['value'] !== '' ) : ?>
+        font-size: <?php echo esc_attr( $textTypography['fontSize']['mobile']['value'] . ( $textTypography['fontSize']['mobile']['unit'] ?? 'px' ) ); ?>;
         <?php endif; ?>
-        <?php if ( !empty($textTypography['lineHeight']) && !empty($textTypography['lineHeight']['mobile']) ) : ?>
-        line-height: <?php echo esc_attr( $textTypography['lineHeight']['mobile'] . (!empty($textTypography['lineHeightUnit']) ? $textTypography['lineHeightUnit'] : 'em') ); ?>;
+        <?php if ( isset( $textTypography['lineHeight'] ) && is_array( $textTypography['lineHeight'] ) && isset( $textTypography['lineHeight']['mobile'] ) && isset( $textTypography['lineHeight']['mobile']['value'] ) && $textTypography['lineHeight']['mobile']['value'] !== '' ) : ?>
+        line-height: <?php echo esc_attr( $textTypography['lineHeight']['mobile']['value'] . ( $textTypography['lineHeight']['mobile']['unit'] ?? 'em' ) ); ?>;
         <?php endif; ?>
-        <?php if ( !empty($textTypography['letterSpacing']) && !empty($textTypography['letterSpacing']['mobile']) ) : ?>
-        letter-spacing: <?php echo esc_attr( $textTypography['letterSpacing']['mobile'] . (!empty($textTypography['letterSpacingUnit']) ? $textTypography['letterSpacingUnit'] : 'px') ); ?>;
+        <?php if ( isset( $textTypography['letterSpacing'] ) && is_array( $textTypography['letterSpacing'] ) && isset( $textTypography['letterSpacing']['mobile'] ) && isset( $textTypography['letterSpacing']['mobile']['value'] ) && $textTypography['letterSpacing']['mobile']['value'] !== '' ) : ?>
+        letter-spacing: <?php echo esc_attr( $textTypography['letterSpacing']['mobile']['value'] . ( $textTypography['letterSpacing']['mobile']['unit'] ?? 'px' ) ); ?>;
         <?php endif; ?>
     }
-    
+
     .<?php echo esc_attr( $id ); ?> .digiblocks-form-input,
     .<?php echo esc_attr( $id ); ?> .digiblocks-form-textarea,
     .<?php echo esc_attr( $id ); ?> .digiblocks-form-select {
@@ -716,17 +859,17 @@ ob_start();
 		<?php if ( 'none' !== $inputBorderStyle ) : ?>
 		<?php echo esc_attr( digiblocks_get_dimensions( $inputBorderWidth, 'border-width', 'mobile' ) ); ?>
 		<?php endif; ?>
-        <?php if ( !empty($typography['fontSize']) && !empty($typography['fontSize']['mobile']) ) : ?>
-        font-size: <?php echo esc_attr( $typography['fontSize']['mobile'] . (!empty($typography['fontSizeUnit']) ? $typography['fontSizeUnit'] : 'px') ); ?>;
+        <?php if ( isset( $typography['fontSize'] ) && is_array( $typography['fontSize'] ) && isset( $typography['fontSize']['mobile'] ) && isset( $typography['fontSize']['mobile']['value'] ) && $typography['fontSize']['mobile']['value'] !== '' ) : ?>
+        font-size: <?php echo esc_attr( $typography['fontSize']['mobile']['value'] . ( $typography['fontSize']['mobile']['unit'] ?? 'px' ) ); ?>;
         <?php endif; ?>
-        <?php if ( !empty($typography['lineHeight']) && !empty($typography['lineHeight']['mobile']) ) : ?>
-        line-height: <?php echo esc_attr( $typography['lineHeight']['mobile'] . (!empty($typography['lineHeightUnit']) ? $typography['lineHeightUnit'] : 'em') ); ?>;
+        <?php if ( isset( $typography['lineHeight'] ) && is_array( $typography['lineHeight'] ) && isset( $typography['lineHeight']['mobile'] ) && isset( $typography['lineHeight']['mobile']['value'] ) && $typography['lineHeight']['mobile']['value'] !== '' ) : ?>
+        line-height: <?php echo esc_attr( $typography['lineHeight']['mobile']['value'] . ( $typography['lineHeight']['mobile']['unit'] ?? 'em' ) ); ?>;
         <?php endif; ?>
-        <?php if ( !empty($typography['letterSpacing']) && !empty($typography['letterSpacing']['mobile']) ) : ?>
-        letter-spacing: <?php echo esc_attr( $typography['letterSpacing']['mobile'] . (!empty($typography['letterSpacingUnit']) ? $typography['letterSpacingUnit'] : 'px') ); ?>;
+        <?php if ( isset( $typography['letterSpacing'] ) && is_array( $typography['letterSpacing'] ) && isset( $typography['letterSpacing']['mobile'] ) && isset( $typography['letterSpacing']['mobile']['value'] ) && $typography['letterSpacing']['mobile']['value'] !== '' ) : ?>
+        letter-spacing: <?php echo esc_attr( $typography['letterSpacing']['mobile']['value'] . ( $typography['letterSpacing']['mobile']['unit'] ?? 'px' ) ); ?>;
         <?php endif; ?>
     }
-    
+
     <?php if ( ! empty( $fieldGap['mobile'] ) ) : ?>
     .<?php echo esc_attr( $id ); ?> .digiblocks-form-submit {
         margin-top: <?php echo esc_attr( $fieldGap['mobile'] ); ?>px;
@@ -734,17 +877,17 @@ ob_start();
 	<?php endif; ?>
     
     .<?php echo esc_attr( $id ); ?> .digiblocks-form-submit-button {
-        <?php if ( !empty($buttonTypography['fontSize']) && !empty($buttonTypography['fontSize']['mobile']) ) : ?>
-        font-size: <?php echo esc_attr( $buttonTypography['fontSize']['mobile'] . (!empty($buttonTypography['fontSizeUnit']) ? $buttonTypography['fontSizeUnit'] : 'px') ); ?>;
+        <?php if ( isset( $buttonTypography['fontSize'] ) && is_array( $buttonTypography['fontSize'] ) && isset( $buttonTypography['fontSize']['mobile'] ) && isset( $buttonTypography['fontSize']['mobile']['value'] ) && $buttonTypography['fontSize']['mobile']['value'] !== '' ) : ?>
+        font-size: <?php echo esc_attr( $buttonTypography['fontSize']['mobile']['value'] . ( $buttonTypography['fontSize']['mobile']['unit'] ?? 'px' ) ); ?>;
         <?php endif; ?>
-        <?php if ( !empty($buttonTypography['lineHeight']) && !empty($buttonTypography['lineHeight']['mobile']) ) : ?>
-        line-height: <?php echo esc_attr( $buttonTypography['lineHeight']['mobile'] . (!empty($buttonTypography['lineHeightUnit']) ? $buttonTypography['lineHeightUnit'] : 'em') ); ?>;
+        <?php if ( isset( $buttonTypography['lineHeight'] ) && is_array( $buttonTypography['lineHeight'] ) && isset( $buttonTypography['lineHeight']['mobile'] ) && isset( $buttonTypography['lineHeight']['mobile']['value'] ) && $buttonTypography['lineHeight']['mobile']['value'] !== '' ) : ?>
+        line-height: <?php echo esc_attr( $buttonTypography['lineHeight']['mobile']['value'] . ( $buttonTypography['lineHeight']['mobile']['unit'] ?? 'em' ) ); ?>;
         <?php endif; ?>
-        <?php if ( !empty($buttonTypography['letterSpacing']) && !empty($buttonTypography['letterSpacing']['mobile']) ) : ?>
-        letter-spacing: <?php echo esc_attr( $buttonTypography['letterSpacing']['mobile'] . (!empty($buttonTypography['letterSpacingUnit']) ? $buttonTypography['letterSpacingUnit'] : 'px') ); ?>;
+        <?php if ( isset( $buttonTypography['letterSpacing'] ) && is_array( $buttonTypography['letterSpacing'] ) && isset( $buttonTypography['letterSpacing']['mobile'] ) && isset( $buttonTypography['letterSpacing']['mobile']['value'] ) && $buttonTypography['letterSpacing']['mobile']['value'] !== '' ) : ?>
+        letter-spacing: <?php echo esc_attr( $buttonTypography['letterSpacing']['mobile']['value'] . ( $buttonTypography['letterSpacing']['mobile']['unit'] ?? 'px' ) ); ?>;
         <?php endif; ?>
     }
-    
+
     /* Stack all fields on mobile */
     .<?php echo esc_attr( $id ); ?> .digiblocks-field-width-25,
     .<?php echo esc_attr( $id ); ?> .digiblocks-field-width-33,

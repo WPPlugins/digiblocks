@@ -8,12 +8,12 @@ const {
     PanelColorSettings
 } = wp.blockEditor;
 const {
+    TextControl,
     SelectControl,
     RangeControl,
     TabPanel,
     Button,
     ToggleControl,
-    TextControl,
     Popover,
     __experimentalToggleGroupControl: ToggleGroupControl,
     __experimentalToggleGroupControlOption: ToggleGroupControlOption,
@@ -25,7 +25,7 @@ const { useState, useEffect, useRef } = wp.element;
  */
 const { useBlockId, getDimensionCSS, animations, animationPreview } = digi.utils;
 const { tabIcons } = digi.icons;
-const { ResponsiveControl, ResponsiveButtonGroup, ResponsiveRangeControl, DimensionControl, TypographyControl, CustomTabPanel, TabPanelBody } = digi.components;
+const { ResponsiveButtonGroup, ResponsiveRangeControl, DimensionControl, TypographyControl, CustomTabPanel, TabPanelBody, TransformControl } = digi.components;
 
 /**
  * Social Icons SVG components
@@ -77,9 +77,19 @@ const SocialIconsEdit = ({ attributes, setAttributes, clientId }) => {
         labelSpacing,
         padding,
         animation,
+		animationDuration,
+		animationDelay,
         showLabels,
         labelPosition,
         textTypography,
+        position,
+        horizontalOrientation,
+        horizontalOffset,
+        verticalOrientation,
+        verticalOffset,
+        zIndex,
+		transform,
+        transformHover,
     } = attributes;
 
 	// Create unique class
@@ -109,10 +119,32 @@ const SocialIconsEdit = ({ attributes, setAttributes, clientId }) => {
         const unsubscribe = window.digi.responsiveState.subscribe((device) => {
             setLocalActiveDevice(device);
         });
-        
+
         // Cleanup subscription on unmount
         return unsubscribe;
     }, []);
+
+	const getVal = (obj, device) => {
+		if (!obj || typeof obj !== 'object') return null;
+
+		const isEmpty = (val) => {
+			if (val === '' || val === undefined || val === null) return true;
+			if (typeof val === 'object' && val !== null) {
+				return val.value === '' || val.value === undefined || val.value === null;
+			}
+			return false;
+		};
+
+		if (device === 'mobile') {
+			return !isEmpty(obj.mobile) ? obj.mobile :
+				!isEmpty(obj.tablet) ? obj.tablet :
+				obj.desktop;
+		}
+		if (device === 'tablet') {
+			return !isEmpty(obj.tablet) ? obj.tablet : obj.desktop;
+		}
+		return obj.desktop;
+	};
     
     // Use useEffect to set the ID only once when component mounts
     useEffect(() => {
@@ -144,7 +176,7 @@ const SocialIconsEdit = ({ attributes, setAttributes, clientId }) => {
 	useEffect(() => {
 		if (animation && animation !== 'none') {
 			const timeoutId = setTimeout(() => {
-				animationPreview(id, animation, animations, previewTimeoutRef);
+				animationPreview(id, animation, animations, previewTimeoutRef, animationDuration, animationDelay);
 			}, 100);
 			return () => clearTimeout(timeoutId);
 		}
@@ -152,7 +184,7 @@ const SocialIconsEdit = ({ attributes, setAttributes, clientId }) => {
 
 	// Button click handler
 	const handlePreviewClick = () => {
-		animationPreview(id, animation, animations, previewTimeoutRef);
+		animationPreview(id, animation, animations, previewTimeoutRef, animationDuration, animationDelay);
 	};
 
 	const getMaxValue = (unit) => {
@@ -341,6 +373,118 @@ const SocialIconsEdit = ({ attributes, setAttributes, clientId }) => {
         setUrlPopover(null);
     };
 
+	const getTransformOrigin = (transform, device) => {
+        const xMap = { left: '0%', center: '50%', right: '100%' };
+        const yMap = { top: '0%', center: '50%', bottom: '100%' };
+        
+        const x = xMap[transform.xAnchor?.[device] || 'center'];
+        const y = yMap[transform.yAnchor?.[device] || 'center'];
+        
+        return `${x} ${y}`;
+    };
+
+	const getTransformCSS = (transform, device) => {
+		if (!transform) return '';
+		
+		const transforms = [];
+		
+		const getValue = (prop) => {
+			if (!prop) return '';
+			
+			let val = prop[device];
+			
+			// Check if value is empty
+			const isEmpty = (v) => {
+				if (v === '' || v === undefined || v === null) return true;
+				if (typeof v === 'object' && v !== null) {
+					return v.value === '' || v.value === undefined || v.value === null;
+				}
+				return false;
+			};
+			
+			// Tablet fallback to desktop
+			if (device === 'tablet' && isEmpty(val)) {
+				val = prop.desktop;
+			}
+			
+			// Mobile fallback to tablet, then desktop
+			if (device === 'mobile' && isEmpty(val)) {
+				val = prop.tablet;
+				if (isEmpty(val)) {
+					val = prop.desktop;
+				}
+			}
+			
+			return typeof val === 'object' && val !== null ? (val.value !== undefined ? val.value : '') : val;
+		};
+		
+		const rotateValue = getValue(transform.rotate);
+		if (rotateValue !== '' && rotateValue !== undefined && rotateValue !== null) {
+			if (transform.rotate3d) {
+				const perspectiveValue = getValue(transform.perspective);
+				if (perspectiveValue !== '' && perspectiveValue !== undefined && perspectiveValue !== null) {
+					transforms.push(`perspective(${perspectiveValue}px)`);
+				}
+			}
+			transforms.push(`rotate(${rotateValue}deg)`);
+		}
+		
+		if (transform.rotate3d) {
+			const rotateXValue = getValue(transform.rotateX);
+			if (rotateXValue !== '' && rotateXValue !== undefined && rotateXValue !== null) {
+				transforms.push(`rotateX(${rotateXValue}deg)`);
+			}
+			const rotateYValue = getValue(transform.rotateY);
+			if (rotateYValue !== '' && rotateYValue !== undefined && rotateYValue !== null) {
+				transforms.push(`rotateY(${rotateYValue}deg)`);
+			}
+		}
+		
+		const offsetXValue = transform.offsetX?.[device]?.value;
+		const offsetYValue = transform.offsetY?.[device]?.value;
+		const hasOffsetX = offsetXValue !== '' && offsetXValue !== undefined && offsetXValue !== null;
+		const hasOffsetY = offsetYValue !== '' && offsetYValue !== undefined && offsetYValue !== null;
+		
+		if (hasOffsetX || hasOffsetY) {
+			const x = hasOffsetX ? `${offsetXValue}${transform.offsetX[device].unit || 'px'}` : '0';
+			const y = hasOffsetY ? `${offsetYValue}${transform.offsetY[device].unit || 'px'}` : '0';
+			transforms.push(`translate(${x}, ${y})`);
+		}
+		
+		if (transform.keepProportions) {
+			const scaleValue = getValue(transform.scale);
+			if (scaleValue !== '' && scaleValue !== undefined && scaleValue !== null && scaleValue != 1) {
+				transforms.push(`scale(${scaleValue})`);
+			}
+		} else {
+			const scaleXValue = getValue(transform.scaleX);
+			const scaleYValue = getValue(transform.scaleY);
+			const scaleX = (scaleXValue !== '' && scaleXValue !== undefined && scaleXValue !== null) ? scaleXValue : 1;
+			const scaleY = (scaleYValue !== '' && scaleYValue !== undefined && scaleYValue !== null) ? scaleYValue : 1;
+			if (scaleX != 1 || scaleY != 1) {
+				transforms.push(`scale(${scaleX}, ${scaleY})`);
+			}
+		}
+		
+		const skewXValue = getValue(transform.skewX);
+		if (skewXValue !== '' && skewXValue !== undefined && skewXValue !== null) {
+			transforms.push(`skewX(${skewXValue}deg)`);
+		}
+		const skewYValue = getValue(transform.skewY);
+		if (skewYValue !== '' && skewYValue !== undefined && skewYValue !== null) {
+			transforms.push(`skewY(${skewYValue}deg)`);
+		}
+		
+		if (transform.flipHorizontal) {
+			transforms.push('scaleX(-1)');
+		}
+		if (transform.flipVertical) {
+			transforms.push('scaleY(-1)');
+		}
+		
+		return transforms.length > 0 ? transforms.join(' ') : '';
+	};
+
     // Generate CSS for styling the Social Icons block
     const generateCSS = () => {
         const activeDevice = localActiveDevice;
@@ -372,33 +516,36 @@ const SocialIconsEdit = ({ attributes, setAttributes, clientId }) => {
             if (textTypography.fontFamily) {
                 textTypographyCSS += `font-family: ${textTypography.fontFamily};`;
             }
-            
-            if (textTypography.fontSize && textTypography.fontSize[activeDevice]) {
-                textTypographyCSS += `font-size: ${textTypography.fontSize[activeDevice]}${textTypography.fontSizeUnit || 'px'};`;
+
+            const fontSizeValue = getVal(textTypography.fontSize, activeDevice);
+            if (fontSizeValue && fontSizeValue.value !== "" && fontSizeValue.value !== null && fontSizeValue.value !== undefined) {
+                textTypographyCSS += `font-size: ${fontSizeValue.value}${fontSizeValue.unit !== null ? fontSizeValue.unit : ''};`;
             }
-            
+
             if (textTypography.fontWeight) {
                 textTypographyCSS += `font-weight: ${textTypography.fontWeight};`;
             }
-            
+
             if (textTypography.fontStyle) {
                 textTypographyCSS += `font-style: ${textTypography.fontStyle};`;
             }
-            
+
             if (textTypography.textTransform) {
                 textTypographyCSS += `text-transform: ${textTypography.textTransform};`;
             }
-            
+
             if (textTypography.textDecoration) {
                 textTypographyCSS += `text-decoration: ${textTypography.textDecoration};`;
             }
-            
-            if (textTypography.lineHeight && textTypography.lineHeight[activeDevice]) {
-                textTypographyCSS += `line-height: ${textTypography.lineHeight[activeDevice]}${textTypography.lineHeightUnit || 'em'};`;
+
+            const lineHeightValue = getVal(textTypography.lineHeight, activeDevice);
+            if (lineHeightValue && lineHeightValue.value !== "" && lineHeightValue.value !== null && lineHeightValue.value !== undefined) {
+                textTypographyCSS += `line-height: ${lineHeightValue.value}${lineHeightValue.unit !== null ? lineHeightValue.unit : ''};`;
             }
-            
-            if (textTypography.letterSpacing && textTypography.letterSpacing[activeDevice]) {
-                textTypographyCSS += `letter-spacing: ${textTypography.letterSpacing[activeDevice]}${textTypography.letterSpacingUnit || 'px'};`;
+
+            const letterSpacingValue = getVal(textTypography.letterSpacing, activeDevice);
+            if (letterSpacingValue && letterSpacingValue.value !== "" && letterSpacingValue.value !== null && letterSpacingValue.value !== undefined) {
+                textTypographyCSS += `letter-spacing: ${letterSpacingValue.value}${letterSpacingValue.unit !== null ? letterSpacingValue.unit : ''};`;
             }
         }
         
@@ -406,12 +553,6 @@ const SocialIconsEdit = ({ attributes, setAttributes, clientId }) => {
         const paddingCSS = padding && padding[activeDevice] 
             ? `${getDimensionCSS(padding, 'padding', activeDevice)}`
             : '';
-            
-        // Animation CSS
-        let animationCSS = '';
-        if (animation && animation !== 'none' && animations[animation]) {
-            animationCSS = animations[animation].keyframes;
-        }
         
         // Label position specific styles
         let labelPositionCSS = '';
@@ -447,6 +588,74 @@ const SocialIconsEdit = ({ attributes, setAttributes, clientId }) => {
                     break;
             }
         }
+
+        // Position styles
+        let positionCSS = '';
+        if (position && position !== 'default') {
+            positionCSS += `position: ${position} !important;`;
+            
+            let horizontalValue = horizontalOffset?.[activeDevice]?.value;
+            const horizontalUnit = horizontalOffset?.[activeDevice]?.unit || 'px';
+            if (horizontalValue === '' || horizontalValue === undefined) {
+                if (activeDevice === 'tablet') {
+                    horizontalValue = horizontalOffset?.desktop?.value;
+                } else if (activeDevice === 'mobile') {
+                    horizontalValue = horizontalOffset?.tablet?.value !== '' && horizontalOffset?.tablet?.value !== undefined
+                        ? horizontalOffset?.tablet?.value
+                        : horizontalOffset?.desktop?.value;
+                }
+            }
+            if (horizontalValue !== '' && horizontalValue !== undefined) {
+                if (horizontalOrientation === 'left') {
+                    positionCSS += `left: ${horizontalValue}${horizontalUnit};`;
+                } else {
+                    positionCSS += `right: ${horizontalValue}${horizontalUnit};`;
+                }
+            }
+            
+            let verticalValue = verticalOffset?.[activeDevice]?.value;
+            const verticalUnit = verticalOffset?.[activeDevice]?.unit || 'px';
+            if (verticalValue === '' || verticalValue === undefined) {
+                if (activeDevice === 'tablet') {
+                    verticalValue = verticalOffset?.desktop?.value;
+                } else if (activeDevice === 'mobile') {
+                    verticalValue = verticalOffset?.tablet?.value !== '' && verticalOffset?.tablet?.value !== undefined
+                        ? verticalOffset?.tablet?.value
+                        : verticalOffset?.desktop?.value;
+                }
+            }
+            if (verticalValue !== '' && verticalValue !== undefined) {
+                if (verticalOrientation === 'top') {
+                    positionCSS += `top: ${verticalValue}${verticalUnit};`;
+                } else {
+                    positionCSS += `bottom: ${verticalValue}${verticalUnit};`;
+                }
+            }
+        }
+
+        if (zIndex !== '' && zIndex !== undefined && zIndex !== null) {
+            positionCSS += `z-index: ${zIndex};`;
+        }
+
+		// Transform
+		let transformCSS = '';
+		const transformValue = getTransformCSS(transform, activeDevice);
+		if (transformValue) {
+			transformCSS += `transform: ${transformValue};`;
+			transformCSS += `transform-origin: ${getTransformOrigin(transform, activeDevice)};`;
+		}
+
+		const transformHoverValue = getTransformCSS(transformHover, activeDevice);
+		if (transformHoverValue && transformHover && transformHover.transitionDuration !== '' && transformHover.transitionDuration !== undefined && transformHover.transitionDuration !== null) {
+			const duration = transformHover.transitionDuration;
+			transformCSS += `transition: transform ${duration}ms ease;`;
+		}
+
+		let transformHoverCSS = '';
+		if (transformHoverValue) {
+			transformHoverCSS += `transform: ${transformHoverValue};`;
+			transformHoverCSS += `transform-origin: ${getTransformOrigin(transformHover, activeDevice)};`;
+		}
         
         return `
             /* Social Icons Block - ${id} */
@@ -455,7 +664,13 @@ const SocialIconsEdit = ({ attributes, setAttributes, clientId }) => {
                 align-items: center;
                 flex-wrap: wrap;
                 gap: ${currentIconSpacing};
-                justify-content: ${align[activeDevice]};
+                justify-content: ${getVal(align, activeDevice)};
+                ${positionCSS}
+				${transformCSS}
+            }
+
+            .${id}:hover {
+				${transformHoverCSS}
             }
             
             .${id} .digiblocks-social-wrapper {
@@ -552,7 +767,6 @@ const SocialIconsEdit = ({ attributes, setAttributes, clientId }) => {
             }
             
             ${labelPositionCSS}
-            ${animationCSS}
             
             /* Responsive styles */
             @media (max-width: 991px) {
@@ -571,7 +785,7 @@ const SocialIconsEdit = ({ attributes, setAttributes, clientId }) => {
                 
                 ${textTypography && textTypography.fontSize && textTypography.fontSize.tablet ? `
                 .${id} .digiblocks-social-icon-label {
-                    font-size: ${textTypography.fontSize.tablet}${textTypography.fontSizeUnit || 'px'};
+                    font-size: ${textTypography.fontSize.tablet.value}${textTypography.fontSize.tablet.unit};
                 }
                 ` : ''}
                 
@@ -597,7 +811,7 @@ const SocialIconsEdit = ({ attributes, setAttributes, clientId }) => {
                 
                 ${textTypography && textTypography.fontSize && textTypography.fontSize.mobile ? `
                 .${id} .digiblocks-social-icon-label {
-                    font-size: ${textTypography.fontSize.mobile}${textTypography.fontSizeUnit || 'px'};
+                    font-size: ${textTypography.fontSize.mobile.value}${textTypography.fontSize.mobile.unit};
                 }
                 ` : ''}
                 
@@ -945,14 +1159,13 @@ const SocialIconsEdit = ({ attributes, setAttributes, clientId }) => {
 									{ label: 'em', value: 'em' },
 									{ label: '%', value: '%' }
 								]}
-								defaultUnit="rem"
 								min={0}
-								max={getMaxValue(iconWidth?.[localActiveDevice]?.unit)}
-								step={getStepValue(iconWidth?.[localActiveDevice]?.unit)}
+								max={getMaxValue(iconWidth?.[localActiveDevice]?.unit || 'rem')}
+								step={getStepValue(iconWidth?.[localActiveDevice]?.unit || 'rem')}
 								defaultValues={{
-									desktop: 1,
-									tablet: '',
-									mobile: ''
+									desktop: { value: 1, unit: 'rem' },
+									tablet: { value: '', unit: '' },
+									mobile: { value: '', unit: '' }
 								}}
 							/>
 
@@ -966,15 +1179,14 @@ const SocialIconsEdit = ({ attributes, setAttributes, clientId }) => {
 									{ label: 'em', value: 'em' },
 									{ label: '%', value: '%' }
 								]}
-								defaultUnit="rem"
 								min={0}
-								max={getMaxValue(iconHeight?.[localActiveDevice]?.unit)}
-								step={getStepValue(iconHeight?.[localActiveDevice]?.unit)}
+								max={getMaxValue(iconHeight?.[localActiveDevice]?.unit || 'rem')}
+								step={getStepValue(iconHeight?.[localActiveDevice]?.unit || 'rem')}
 								defaultValues={{
-									desktop: '',
-										tablet: '',
-										mobile: ''
-									}}
+									desktop: { value: 1, unit: 'rem' },
+									tablet: { value: '', unit: '' },
+									mobile: { value: '', unit: '' }
+								}}
 								/>
 
 								<ResponsiveRangeControl
@@ -989,8 +1201,8 @@ const SocialIconsEdit = ({ attributes, setAttributes, clientId }) => {
 									]}
 									defaultUnit="rem"
 									min={0}
-									max={getMaxValue(iconSpacing?.[localActiveDevice]?.unit)}
-									step={getStepValue(iconSpacing?.[localActiveDevice]?.unit)}
+									max={getMaxValue(iconSpacing?.[localActiveDevice]?.unit || 'px')}
+									step={getStepValue(iconSpacing?.[localActiveDevice]?.unit || 'px')}
 									defaultValues={{
 										desktop: 0.8,
 										tablet: '',
@@ -1056,55 +1268,25 @@ const SocialIconsEdit = ({ attributes, setAttributes, clientId }) => {
                             {/* Show border width and border radius controls only if a border style is selected */}
                             {iconBorderStyle && iconBorderStyle !== 'none' && (
                                 <>
-                                   	<ResponsiveControl
+                                   	<DimensionControl
 										label={__("Border Width", "digiblocks")}
-									>
-										<DimensionControl
-											values={iconBorderWidth[localActiveDevice]}
-											onChange={(value) =>
-												setAttributes({
-													iconBorderWidth: {
-														...iconBorderWidth,
-														[localActiveDevice]: value,
-													},
-												})
-											}
-										/>
-									</ResponsiveControl>
+										value={iconBorderWidth}
+										onChange={(value) => setAttributes({ iconBorderWidth: value })}
+									/>
 
-									<ResponsiveControl
+									<DimensionControl
 										label={__("Border Radius", "digiblocks")}
-									>
-										<DimensionControl
-											values={iconBorderRadius[localActiveDevice]}
-											onChange={(value) =>
-												setAttributes({
-													iconBorderRadius: {
-														...iconBorderRadius,
-														[localActiveDevice]: value,
-													},
-												})
-											}
-										/>
-									</ResponsiveControl>
+										value={iconBorderRadius}
+										onChange={(value) => setAttributes({ iconBorderRadius: value })}
+									/>
                                 </>
                             )}
                             
-                            <ResponsiveControl
-                                label={__("Padding", "digiblocks")}
-                            >
-                                <DimensionControl
-                                    values={padding[localActiveDevice]}
-                                    onChange={(value) =>
-                                        setAttributes({
-                                            padding: {
-                                                ...padding,
-                                                [localActiveDevice]: value,
-                                            },
-                                        })
-                                    }
-                                />
-                            </ResponsiveControl>
+                            <DimensionControl
+								label={__("Padding", "digiblocks")}
+								value={padding}
+								onChange={(value) => setAttributes({ padding: value })}
+							/>
                         </TabPanelBody>
                         
                         {showLabels && (
@@ -1125,12 +1307,6 @@ const SocialIconsEdit = ({ attributes, setAttributes, clientId }) => {
                                             textTypography: value,
                                         })
                                     }
-                                    defaults={{
-                                        fontSize: { desktop: 14, tablet: 13, mobile: 12 },
-                                        fontSizeUnit: 'px',
-                                        lineHeight: { desktop: 1.5, tablet: 1.4, mobile: 1.3 },
-                                        lineHeightUnit: 'em',
-                                    }}
                                 />
                             </TabPanelBody>
                         )}
@@ -1141,9 +1317,127 @@ const SocialIconsEdit = ({ attributes, setAttributes, clientId }) => {
                     <>
                         <TabPanelBody
                             tab="advanced"
+                            name="position"
+                            title={__("Position", "digiblocks")}
+                            initialOpen={false}
+                        >
+                            <SelectControl
+                                label={__("Position", "digiblocks")}
+                                value={position}
+                                options={[
+                                    { label: __("Default", "digiblocks"), value: "default" },
+                                    { label: __("Relative", "digiblocks"), value: "relative" },
+                                    { label: __("Absolute", "digiblocks"), value: "absolute" },
+                                    { label: __("Fixed", "digiblocks"), value: "fixed" },
+                                ]}
+                                onChange={(value) => setAttributes({ position: value })}
+                                __nextHasNoMarginBottom={true}
+                            />
+
+                            {position !== 'default' && (
+                                <>
+                                    <ToggleGroupControl
+                                        label={__("Horizontal Orientation", "digiblocks")}
+                                        value={horizontalOrientation}
+                                        isBlock
+                                        onChange={(value) => setAttributes({ horizontalOrientation: value })}
+                                        __nextHasNoMarginBottom={true}
+                                    >
+                                        <ToggleGroupControlOption
+                                            value="left"
+                                            label={__("Left", "digiblocks")}
+                                        />
+                                        <ToggleGroupControlOption
+                                            value="right"
+                                            label={__("Right", "digiblocks")}
+                                        />
+                                    </ToggleGroupControl>
+
+                                    <ResponsiveRangeControl
+                                        label={__("Offset", "digiblocks")}
+                                        value={horizontalOffset}
+                                        onChange={(value) => setAttributes({ horizontalOffset: value })}
+                                        units={[
+                                            { label: 'px', value: 'px' },
+                                            { label: '%', value: '%' },
+                                            { label: 'em', value: 'em' },
+                                            { label: 'rem', value: 'rem' },
+                                            { label: 'vw', value: 'vw' },
+                                            { label: 'vh', value: 'vh' },
+                                        ]}
+                                        defaultUnit="px"
+                                        min={0}
+                                        max={getMaxValue(horizontalOffset?.[localActiveDevice]?.unit || 'px')}
+                                        step={getStepValue(horizontalOffset?.[localActiveDevice]?.unit || 'px')}
+                                    />
+
+                                    <ToggleGroupControl
+                                        label={__("Vertical Orientation", "digiblocks")}
+                                        value={verticalOrientation}
+                                        isBlock
+                                        onChange={(value) => setAttributes({ verticalOrientation: value })}
+                                        __nextHasNoMarginBottom={true}
+                                    >
+                                        <ToggleGroupControlOption
+                                            value="top"
+                                            label={__("Top", "digiblocks")}
+                                        />
+                                        <ToggleGroupControlOption
+                                            value="bottom"
+                                            label={__("Bottom", "digiblocks")}
+                                        />
+                                    </ToggleGroupControl>
+
+                                    <ResponsiveRangeControl
+                                        label={__("Offset", "digiblocks")}
+                                        value={verticalOffset}
+                                        onChange={(value) => setAttributes({ verticalOffset: value })}
+                                        units={[
+                                            { label: 'px', value: 'px' },
+                                            { label: '%', value: '%' },
+                                            { label: 'em', value: 'em' },
+                                            { label: 'rem', value: 'rem' },
+                                            { label: 'vw', value: 'vw' },
+                                            { label: 'vh', value: 'vh' },
+                                        ]}
+                                        defaultUnit="px"
+                                        min={0}
+                                        max={getMaxValue(verticalOffset?.[localActiveDevice]?.unit || 'px')}
+                                        step={getStepValue(verticalOffset?.[localActiveDevice]?.unit || 'px')}
+                                    />
+                                </>
+                            )}
+
+                            <RangeControl
+                                label={__("Z-Index", "digiblocks")}
+                                value={zIndex}
+                                onChange={(value) => setAttributes({ zIndex: value })}
+                                min={-999}
+                                max={9999}
+                                allowReset={true}
+                                __nextHasNoMarginBottom={true}
+                            />
+                        </TabPanelBody>
+
+						<TabPanelBody
+                            tab="advanced"
+                            name="transform"
+                            title={__('Transform', 'digiblocks')}
+                            initialOpen={false}
+                        >
+                            <TransformControl
+                                normalValue={transform}
+                                hoverValue={transformHover}
+                                onNormalChange={(value) => setAttributes({ transform: value })}
+                                onHoverChange={(value) => setAttributes({ transformHover: value })}
+                            />
+                        </TabPanelBody>
+
+						<TabPanelBody
+                            tab="advanced"
                             name="animation"
-                            title={__("Animation", "digiblocks")}
-                            initialOpen={true}
+                            title={__('Animation', 'digiblocks')}
+                            initialOpen={false}
                         >
                             <SelectControl
                                 label={__("Animation Effect", "digiblocks")}
@@ -1153,6 +1447,34 @@ const SocialIconsEdit = ({ attributes, setAttributes, clientId }) => {
                                 __next40pxDefaultSize={true}
                                 __nextHasNoMarginBottom={true}
                             />
+
+							{animation && animation !== 'none' && (
+								<>
+									<SelectControl
+										label={__("Animation Duration", "digiblocks")}
+										value={animationDuration}
+										options={[
+											{ label: __("Slow", "digiblocks"), value: "slow" },
+											{ label: __("Normal", "digiblocks"), value: "normal" },
+											{ label: __("Fast", "digiblocks"), value: "fast" }
+										]}
+										onChange={(value) => setAttributes({ animationDuration: value })}
+										__next40pxDefaultSize={true}
+										__nextHasNoMarginBottom={true}
+									/>
+									
+									<TextControl
+										label={__("Animation Delay (ms)", "digiblocks")}
+										value={animationDelay || 0}
+										onChange={(value) => setAttributes({ animationDelay: parseInt(value) || 0 })}
+										type="number"
+										min={0}
+										step={100}
+										__next40pxDefaultSize={true}
+										__nextHasNoMarginBottom={true}
+									/>
+								</>
+							)}
                             
                             {/* Animation Preview Button */}
                             {animation && animation !== 'none' && (

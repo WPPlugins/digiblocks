@@ -27,7 +27,7 @@ const { MediaUpload, MediaUploadCheck } = wp.blockEditor;
  */
 const { useBlockId, getDimensionCSS, animations, animationPreview } = digi.utils;
 const { tabIcons } = digi.icons;
-const { ResponsiveControl, DimensionControl, BoxShadowControl, CustomTabPanel, TabPanelBody } = digi.components;
+const { ResponsiveRangeControl, DimensionControl, BoxShadowControl, CustomTabPanel, TabPanelBody, TransformControl } = digi.components;
 
 // Track script loading state
 let dotLottieScriptLoaded = false;
@@ -91,9 +91,7 @@ const LottieEdit = ({ attributes, setAttributes, clientId }) => {
         loop,
         speed,
         width,
-        widthUnit,
         height,
-        heightUnit,
         alignment,
         backgroundColor,
         showControls,
@@ -103,8 +101,19 @@ const LottieEdit = ({ attributes, setAttributes, clientId }) => {
         borderWidth,
         borderRadius,
         borderColor,
-        shadow,
+		boxShadow,
+		boxShadowHover,
         animation,
+		animationDuration,
+		animationDelay,
+        position,
+        horizontalOrientation,
+        horizontalOffset,
+        verticalOrientation,
+        verticalOffset,
+        zIndex,
+		transform,
+        transformHover,
     } = attributes;
 
     // Create unique class
@@ -135,19 +144,6 @@ const LottieEdit = ({ attributes, setAttributes, clientId }) => {
     const controlsRef = useRef(null);
     const previewTimeoutRef = useRef(null);
     const isMounted = useRef(true);
-    
-    // Width and height unit options
-    const widthUnitOptions = [
-        { label: 'px', value: 'px' },
-        { label: '%', value: '%' },
-        { label: 'vw', value: 'vw' },
-    ];
-
-    const heightUnitOptions = [
-        { label: 'px', value: 'px' },
-        { label: '%', value: '%' },
-        { label: 'vh', value: 'vh' },
-    ];
 
     // Subscribe to device state changes
     useEffect(() => {
@@ -442,20 +438,278 @@ const LottieEdit = ({ attributes, setAttributes, clientId }) => {
         initializeAnimation();
     };
 
-    // Button click handler for animation preview
+    // Effect to trigger animation preview when animation attribute changes
+    useEffect(() => {
+        if (animation && animation !== 'none') {
+            const timeoutId = setTimeout(() => {
+                animationPreview(id, animation, animations, previewTimeoutRef, animationDuration, animationDelay);
+            }, 100);
+            return () => clearTimeout(timeoutId);
+        }
+    }, [animation]);
+
+    // Button click handler
     const handlePreviewClick = () => {
-        animationPreview(id, animation, animations, previewTimeoutRef);
+        animationPreview(id, animation, animations, previewTimeoutRef, animationDuration, animationDelay);
     };
+
+	const getVal = (obj, device) => {
+		if (!obj || typeof obj !== 'object') return null;
+		
+		const isEmpty = (val) => {
+			if (val === '' || val === undefined || val === null) return true;
+			if (typeof val === 'object' && val !== null) {
+				return val.value === '' || val.value === undefined || val.value === null;
+			}
+			return false;
+		};
+		
+		if (device === 'mobile') {
+			return !isEmpty(obj.mobile) ? 
+				(typeof obj.mobile === 'object' ? `${obj.mobile.value}${obj.mobile.unit}` : obj.mobile) : 
+				!isEmpty(obj.tablet) ? 
+					(typeof obj.tablet === 'object' ? `${obj.tablet.value}${obj.tablet.unit}` : obj.tablet) : 
+					(typeof obj.desktop === 'object' ? `${obj.desktop.value}${obj.desktop.unit}` : obj.desktop);
+		}
+		if (device === 'tablet') {
+			return !isEmpty(obj.tablet) ? 
+				(typeof obj.tablet === 'object' ? `${obj.tablet.value}${obj.tablet.unit}` : obj.tablet) : 
+				(typeof obj.desktop === 'object' ? `${obj.desktop.value}${obj.desktop.unit}` : obj.desktop);
+		}
+		return typeof obj.desktop === 'object' ? `${obj.desktop.value}${obj.desktop.unit}` : obj.desktop;
+	};
+
+    const getMaxValue = (unit) => {
+        switch (unit) {
+            case '%':
+                return 100;
+            case 'em':
+            case 'rem':
+                return 50;
+            case 'vw':
+            case 'vh':
+                return 100;
+            default:
+                return 2000;
+        }
+    };
+
+    const getStepValue = (unit) => {
+        switch (unit) {
+            case '%':
+            case 'vw':
+            case 'vh':
+                return 1;
+            case 'em':
+            case 'rem':
+                return 0.1;
+            default:
+                return 1;
+        }
+    };
+
+	const getTransformOrigin = (transform, device) => {
+        const xMap = { left: '0%', center: '50%', right: '100%' };
+        const yMap = { top: '0%', center: '50%', bottom: '100%' };
+        
+        const x = xMap[transform.xAnchor?.[device] || 'center'];
+        const y = yMap[transform.yAnchor?.[device] || 'center'];
+        
+        return `${x} ${y}`;
+    };
+
+	const getTransformCSS = (transform, device) => {
+		if (!transform) return '';
+		
+		const transforms = [];
+		
+		const getValue = (prop) => {
+			if (!prop) return '';
+			
+			let val = prop[device];
+			
+			// Check if value is empty
+			const isEmpty = (v) => {
+				if (v === '' || v === undefined || v === null) return true;
+				if (typeof v === 'object' && v !== null) {
+					return v.value === '' || v.value === undefined || v.value === null;
+				}
+				return false;
+			};
+			
+			// Tablet fallback to desktop
+			if (device === 'tablet' && isEmpty(val)) {
+				val = prop.desktop;
+			}
+			
+			// Mobile fallback to tablet, then desktop
+			if (device === 'mobile' && isEmpty(val)) {
+				val = prop.tablet;
+				if (isEmpty(val)) {
+					val = prop.desktop;
+				}
+			}
+			
+			return typeof val === 'object' && val !== null ? (val.value !== undefined ? val.value : '') : val;
+		};
+		
+		const rotateValue = getValue(transform.rotate);
+		if (rotateValue !== '' && rotateValue !== undefined && rotateValue !== null) {
+			if (transform.rotate3d) {
+				const perspectiveValue = getValue(transform.perspective);
+				if (perspectiveValue !== '' && perspectiveValue !== undefined && perspectiveValue !== null) {
+					transforms.push(`perspective(${perspectiveValue}px)`);
+				}
+			}
+			transforms.push(`rotate(${rotateValue}deg)`);
+		}
+		
+		if (transform.rotate3d) {
+			const rotateXValue = getValue(transform.rotateX);
+			if (rotateXValue !== '' && rotateXValue !== undefined && rotateXValue !== null) {
+				transforms.push(`rotateX(${rotateXValue}deg)`);
+			}
+			const rotateYValue = getValue(transform.rotateY);
+			if (rotateYValue !== '' && rotateYValue !== undefined && rotateYValue !== null) {
+				transforms.push(`rotateY(${rotateYValue}deg)`);
+			}
+		}
+		
+		const offsetXValue = transform.offsetX?.[device]?.value;
+		const offsetYValue = transform.offsetY?.[device]?.value;
+		const hasOffsetX = offsetXValue !== '' && offsetXValue !== undefined && offsetXValue !== null;
+		const hasOffsetY = offsetYValue !== '' && offsetYValue !== undefined && offsetYValue !== null;
+		
+		if (hasOffsetX || hasOffsetY) {
+			const x = hasOffsetX ? `${offsetXValue}${transform.offsetX[device].unit || 'px'}` : '0';
+			const y = hasOffsetY ? `${offsetYValue}${transform.offsetY[device].unit || 'px'}` : '0';
+			transforms.push(`translate(${x}, ${y})`);
+		}
+		
+		if (transform.keepProportions) {
+			const scaleValue = getValue(transform.scale);
+			if (scaleValue !== '' && scaleValue !== undefined && scaleValue !== null && scaleValue != 1) {
+				transforms.push(`scale(${scaleValue})`);
+			}
+		} else {
+			const scaleXValue = getValue(transform.scaleX);
+			const scaleYValue = getValue(transform.scaleY);
+			const scaleX = (scaleXValue !== '' && scaleXValue !== undefined && scaleXValue !== null) ? scaleXValue : 1;
+			const scaleY = (scaleYValue !== '' && scaleYValue !== undefined && scaleYValue !== null) ? scaleYValue : 1;
+			if (scaleX != 1 || scaleY != 1) {
+				transforms.push(`scale(${scaleX}, ${scaleY})`);
+			}
+		}
+		
+		const skewXValue = getValue(transform.skewX);
+		if (skewXValue !== '' && skewXValue !== undefined && skewXValue !== null) {
+			transforms.push(`skewX(${skewXValue}deg)`);
+		}
+		const skewYValue = getValue(transform.skewY);
+		if (skewYValue !== '' && skewYValue !== undefined && skewYValue !== null) {
+			transforms.push(`skewY(${skewYValue}deg)`);
+		}
+		
+		if (transform.flipHorizontal) {
+			transforms.push('scaleX(-1)');
+		}
+		if (transform.flipVertical) {
+			transforms.push('scaleY(-1)');
+		}
+		
+		return transforms.length > 0 ? transforms.join(' ') : '';
+	};
 
     // Generate CSS for block styling
     const generateCSS = () => {
         const activeDevice = localActiveDevice;
-        
-        // Animation CSS if provided
-        let animationCSS = '';
-        if (animation && animation !== 'none' && animations[animation]) {
-            animationCSS = animations[animation].keyframes;
+
+		const currentWidth = getVal(width, activeDevice);
+		const currentHeight = getVal(height, activeDevice);
+
+		widthCSS = currentWidth ? `width: ${currentWidth};` : '';
+		heightCSS = currentHeight ? `height: ${currentHeight};` : '';
+
+        // Box shadow CSS
+        let boxShadowCSS = '';
+        if (boxShadow && boxShadow.enable) {
+            boxShadowCSS = `box-shadow: ${boxShadow.horizontal}px ${boxShadow.vertical}px ${boxShadow.blur}px ${boxShadow.spread}px ${boxShadow.color};`;
         }
+		
+		// Box shadow hover
+        let boxShadowHoverCSS = '';
+        if (boxShadowHover && boxShadowHover.enable) {
+            const insetHover = boxShadowHover.position === 'inset' ? 'inset ' : '';
+            boxShadowHoverCSS = `box-shadow: ${insetHover}${boxShadowHover.horizontal}px ${boxShadowHover.vertical}px ${boxShadowHover.blur}px ${boxShadowHover.spread}px ${boxShadowHover.color};`;
+        }
+
+        // Position styles
+        let positionCSS = '';
+        if (position && position !== 'default') {
+            positionCSS += `position: ${position} !important;`;
+            
+            let horizontalValue = horizontalOffset?.[activeDevice]?.value;
+            const horizontalUnit = horizontalOffset?.[activeDevice]?.unit || 'px';
+            if (horizontalValue === '' || horizontalValue === undefined) {
+                if (activeDevice === 'tablet') {
+                    horizontalValue = horizontalOffset?.desktop?.value;
+                } else if (activeDevice === 'mobile') {
+                    horizontalValue = horizontalOffset?.tablet?.value !== '' && horizontalOffset?.tablet?.value !== undefined
+                        ? horizontalOffset?.tablet?.value
+                        : horizontalOffset?.desktop?.value;
+                }
+            }
+            if (horizontalValue !== '' && horizontalValue !== undefined) {
+                if (horizontalOrientation === 'left') {
+                    positionCSS += `left: ${horizontalValue}${horizontalUnit};`;
+                } else {
+                    positionCSS += `right: ${horizontalValue}${horizontalUnit};`;
+                }
+            }
+            
+            let verticalValue = verticalOffset?.[activeDevice]?.value;
+            const verticalUnit = verticalOffset?.[activeDevice]?.unit || 'px';
+            if (verticalValue === '' || verticalValue === undefined) {
+                if (activeDevice === 'tablet') {
+                    verticalValue = verticalOffset?.desktop?.value;
+                } else if (activeDevice === 'mobile') {
+                    verticalValue = verticalOffset?.tablet?.value !== '' && verticalOffset?.tablet?.value !== undefined
+                        ? verticalOffset?.tablet?.value
+                        : verticalOffset?.desktop?.value;
+                }
+            }
+            if (verticalValue !== '' && verticalValue !== undefined) {
+                if (verticalOrientation === 'top') {
+                    positionCSS += `top: ${verticalValue}${verticalUnit};`;
+                } else {
+                    positionCSS += `bottom: ${verticalValue}${verticalUnit};`;
+                }
+            }
+        }
+
+        if (zIndex !== '' && zIndex !== undefined && zIndex !== null) {
+            positionCSS += `z-index: ${zIndex};`;
+        }
+
+		// Transform
+		let transformCSS = '';
+		const transformValue = getTransformCSS(transform, activeDevice);
+		if (transformValue) {
+			transformCSS += `transform: ${transformValue};`;
+			transformCSS += `transform-origin: ${getTransformOrigin(transform, activeDevice)};`;
+		}
+
+		const transformHoverValue = getTransformCSS(transformHover, activeDevice);
+		if (transformHoverValue && transformHover && transformHover.transitionDuration !== '' && transformHover.transitionDuration !== undefined && transformHover.transitionDuration !== null) {
+			const duration = transformHover.transitionDuration;
+			transformCSS += `transition: transform ${duration}ms ease;`;
+		}
+
+		let transformHoverCSS = '';
+		if (transformHoverValue) {
+			transformHoverCSS += `transform: ${transformHoverValue};`;
+			transformHoverCSS += `transform-origin: ${getTransformOrigin(transformHover, activeDevice)};`;
+		}
         
         return `
             /* Lottie Block - ${id} */
@@ -465,11 +719,18 @@ const LottieEdit = ({ attributes, setAttributes, clientId }) => {
                 width: 100%;
                 display: flex;
                 justify-content: ${alignment === 'left' ? 'flex-start' : (alignment === 'right' ? 'flex-end' : 'center')};
+                ${positionCSS}
+				${transformCSS}
+            }
+
+            .${id}:hover {
+                ${boxShadowHoverCSS}
+				${transformHoverCSS}
             }
             
             .${id} .digiblocks-lottie-container {
-                width: ${width[activeDevice]}${widthUnit};
-                height: ${height[activeDevice]}${heightUnit};
+                ${widthCSS}
+                ${heightCSS}
                 ${backgroundColor ? `background-color: ${backgroundColor};` : ''}
                 overflow: hidden;
                 position: relative;
@@ -479,7 +740,12 @@ const LottieEdit = ({ attributes, setAttributes, clientId }) => {
 					${getDimensionCSS(borderWidth, 'border-width', activeDevice)}
                 ` : ''}
 				${getDimensionCSS(borderRadius, 'border-radius', activeDevice)}
-                ${shadow.enable ? `box-shadow: ${shadow.horizontal}px ${shadow.vertical}px ${shadow.blur}px ${shadow.spread}px ${shadow.color};` : ''}
+                ${boxShadowCSS}
+				transition: all 0.3s ease;
+            }
+            
+            .${id} .digiblocks-lottie-container:hover {
+                ${boxShadowHoverCSS}
             }
             
             .${id} canvas {
@@ -500,9 +766,6 @@ const LottieEdit = ({ attributes, setAttributes, clientId }) => {
                 max-width: 90%;
                 padding: 10px;
             }
-            
-            /* Animation keyframes */
-            ${animationCSS}
 
 			/* Visibility Controls */
 			${visibility.desktop ? `
@@ -700,197 +963,35 @@ const LottieEdit = ({ attributes, setAttributes, clientId }) => {
                             title={__('Dimensions', 'digiblocks')}
                             initialOpen={false}
                         >
-                            {/* Width control */}
-                            <div className="digiblocks-size-type-field-tabs">
-                                <div className="digiblocks-responsive-control-inner">
-                                    <div className="components-base-control">
-                                        <div className="digiblocks-range-control digiblocks-size-type-field-tabs">
-                                            <div className="digiblocks-control__header">
-                                                <div className="digiblocks-responsive-label-wrap">
-                                                    <span className="digiblocks-control-label">{__('Width', 'digiblocks')}</span>
-                                                    <button 
-                                                        type="button" 
-                                                        aria-label={__(`Switch to ${window.digi.responsiveState.getNextDevice()} view`, "digiblocks")}
-                                                        className={`components-button digiblocks-responsive-common-button digiblocks-device-${localActiveDevice}`}
-                                                        onClick={() => window.digi.responsiveState.toggleDevice()}
-                                                    >
-                                                        {window.digi.icons.deviceIcons[localActiveDevice]}
-                                                    </button>
-                                                </div>
-                                                <div className="digiblocks-range-control__actions digiblocks-control__actions">
-                                                    <div tabIndex="0">
-                                                        <button 
-                                                            type="button" 
-                                                            disabled={width[localActiveDevice] === (widthUnit === '%' || widthUnit === 'vw' ? 100 : 300)}
-                                                            className="components-button digiblocks-reset is-secondary is-small"
-                                                            onClick={() => setAttributes({
-                                                                width: {
-                                                                    ...width,
-                                                                    [localActiveDevice]: widthUnit === '%' || widthUnit === 'vw' ? 100 : 300
-                                                                }
-                                                            })}
-                                                        >
-                                                            <span className="dashicon dashicons dashicons-image-rotate"></span>
-                                                        </button>
-                                                    </div>
-                                                    <ToggleGroupControl
-                                                        value={widthUnit}
-                                                        onChange={(value) => {
-                                                            // Get current width value
-                                                            const currentWidth = width[localActiveDevice];
-                                                            
-                                                            // If switching to percentage and value is over 100, cap it at 100
-                                                            let newWidth = currentWidth;
-                                                            if ((value === '%' || value === 'vw') && currentWidth > 100) {
-                                                                newWidth = 100;
-                                                            }
-                                                            // If switching from percentage to px and value is small, set reasonable default
-                                                            else if ((widthUnit === '%' || widthUnit === 'vw') && value === 'px' && currentWidth < 50) {
-                                                                newWidth = 300; // Default px width for small percentage values
-                                                            }
-                                                            
-                                                            // Update both unit and the width value if needed
-                                                            setAttributes({ 
-                                                                widthUnit: value,
-                                                                width: {
-                                                                    ...width,
-                                                                    [localActiveDevice]: newWidth
-                                                                }
-                                                            });
-                                                        }}
-                                                        isBlock
-                                                        isSmall
-                                                        hideLabelFromVision
-                                                        aria-label={__("Width Unit", "digiblocks")}
-                                                        __next40pxDefaultSize={true}
-                                                        __nextHasNoMarginBottom={true}
-                                                    >
-                                                        {widthUnitOptions.map(option => (
-                                                            <ToggleGroupControlOption
-                                                                key={option.value}
-                                                                value={option.value}
-                                                                label={option.label}
-                                                            />
-                                                        ))}
-                                                    </ToggleGroupControl>
-                                                </div>
-                                            </div>
-                                            <div className="digiblocks-range-control__mobile-controls">
-                                                <RangeControl
-                                                    value={width[localActiveDevice]}
-                                                    onChange={(value) => setAttributes({
-                                                        width: {
-                                                            ...width,
-                                                            [localActiveDevice]: value
-                                                        }
-                                                    })}
-                                                    min={10}
-                                                    max={widthUnit === '%' || widthUnit === 'vw' ? 100 : 1000}
-                                                    step={1}
-                                                    __next40pxDefaultSize={true}
-                                                    __nextHasNoMarginBottom={true}
-                                                />
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+                            <ResponsiveRangeControl
+								label={__("Width", "digiblocks")}
+								value={width}
+								onChange={(value) => setAttributes({ width: value })}
+								units={[
+									{ label: 'px', value: 'px' },
+									{ label: '%', value: '%' },
+									{ label: 'vw', value: 'vw' },
+								]}
+								defaultValues={{ desktop: { value: 300, unit: 'px' }, tablet: { value: '', unit: '' }, mobile: { value: '', unit: '' } }}
+								min={0}
+								max={width?.[localActiveDevice]?.unit === '%' ? 100 : (width?.[localActiveDevice]?.unit === 'vw' ? 100 : 1000)}
+								step={1}
+							/>
 
-                            {/* Height control */}
-                            <div className="digiblocks-size-type-field-tabs">
-                                <div className="digiblocks-responsive-control-inner">
-                                    <div className="components-base-control">
-                                        <div className="digiblocks-range-control digiblocks-size-type-field-tabs">
-                                            <div className="digiblocks-control__header">
-                                                <div className="digiblocks-responsive-label-wrap">
-                                                    <span className="digiblocks-control-label">{__('Height', 'digiblocks')}</span>
-                                                    <button 
-                                                        type="button" 
-                                                        aria-label={__(`Switch to ${window.digi.responsiveState.getNextDevice()} view`, "digiblocks")}
-                                                        className={`components-button digiblocks-responsive-common-button digiblocks-device-${localActiveDevice}`}
-                                                        onClick={() => window.digi.responsiveState.toggleDevice()}
-                                                    >
-                                                        {window.digi.icons.deviceIcons[localActiveDevice]}
-                                                    </button>
-                                                </div>
-                                                <div className="digiblocks-range-control__actions digiblocks-control__actions">
-                                                    <div tabIndex="0">
-                                                        <button 
-                                                            type="button" 
-                                                            disabled={height[localActiveDevice] === (heightUnit === '%' || heightUnit === 'vh' ? 100 : 300)}
-                                                            className="components-button digiblocks-reset is-secondary is-small"
-                                                            onClick={() => setAttributes({
-                                                                height: {
-                                                                    ...height,
-                                                                    [localActiveDevice]: heightUnit === '%' || heightUnit === 'vh' ? 100 : 300
-                                                                }
-                                                            })}
-                                                        >
-                                                            <span className="dashicon dashicons dashicons-image-rotate"></span>
-                                                        </button>
-                                                    </div>
-                                                    <ToggleGroupControl
-                                                        value={heightUnit}
-                                                        onChange={(value) => {
-                                                            // Get current height value
-                                                            const currentHeight = height[localActiveDevice];
-                                                            
-                                                            // If switching to percentage and value is over 100, cap it at 100
-                                                            let newHeight = currentHeight;
-                                                            if ((value === '%' || value === 'vh') && currentHeight > 100) {
-                                                                newHeight = 100;
-                                                            }
-                                                            // If switching from percentage to px and value is small, set reasonable default
-                                                            else if ((heightUnit === '%' || heightUnit === 'vh') && value === 'px' && currentHeight < 50) {
-                                                                newHeight = 300; // Default px height for small percentage values
-                                                            }
-                                                            
-                                                            // Update both unit and the height value if needed
-                                                            setAttributes({ 
-                                                                heightUnit: value,
-                                                                height: {
-                                                                    ...height,
-                                                                    [localActiveDevice]: newHeight
-                                                                }
-                                                            });
-                                                        }}
-                                                        isBlock
-                                                        isSmall
-                                                        hideLabelFromVision
-                                                        aria-label={__("Height Unit", "digiblocks")}
-                                                        __next40pxDefaultSize={true}
-                                                        __nextHasNoMarginBottom={true}
-                                                    >
-                                                        {heightUnitOptions.map(option => (
-                                                            <ToggleGroupControlOption
-                                                                key={option.value}
-                                                                value={option.value}
-                                                                label={option.label}
-                                                            />
-                                                        ))}
-                                                    </ToggleGroupControl>
-                                                </div>
-                                            </div>
-                                            <div className="digiblocks-range-control__mobile-controls">
-                                                <RangeControl
-                                                    value={height[localActiveDevice]}
-                                                    onChange={(value) => setAttributes({
-                                                        height: {
-                                                            ...height,
-                                                            [localActiveDevice]: value
-                                                        }
-                                                    })}
-                                                    min={10}
-                                                    max={heightUnit === '%' || heightUnit === 'vh' ? 100 : 1000}
-                                                    step={1}
-                                                    __next40pxDefaultSize={true}
-                                                    __nextHasNoMarginBottom={true}
-                                                />
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+							<ResponsiveRangeControl
+								label={__("Height", "digiblocks")}
+								value={height}
+								onChange={(value) => setAttributes({ height: value })}
+								units={[
+									{ label: 'px', value: 'px' },
+									{ label: '%', value: '%' },
+									{ label: 'vh', value: 'vh' },
+								]}
+								defaultValues={{ desktop: { value: 300, unit: 'px' }, tablet: { value: '', unit: '' }, mobile: { value: '', unit: '' } }}
+								min={0}
+								max={height?.[localActiveDevice]?.unit === '%' ? 100 : (height?.[localActiveDevice]?.unit === 'vh' ? 100 : 1000)}
+								step={1}
+							/>
                             
                             <ToggleGroupControl
                                 label={__("Alignment", "digiblocks")}
@@ -948,7 +1049,7 @@ const LottieEdit = ({ attributes, setAttributes, clientId }) => {
                         <TabPanelBody
                             tab="style"
                             name="borders"
-                            title={__('Borders & Shadows', 'digiblocks')}
+                            title={__('Borders & Radius', 'digiblocks')}
                             initialOpen={false}
                         >
                             <SelectControl
@@ -961,87 +1062,33 @@ const LottieEdit = ({ attributes, setAttributes, clientId }) => {
                             />
                             
                             {borderStyle !== 'none' && (
-                                <ResponsiveControl
-                                    label={__('Border Width', 'digiblocks')}
-                                >
-                                    <DimensionControl
-                                        values={borderWidth[localActiveDevice]}
-                                        onChange={(value) =>
-                                            setAttributes({
-                                                borderWidth: {
-                                                    ...borderWidth,
-                                                    [localActiveDevice]: value,
-                                                },
-                                            })
-                                        }
-                                    />
-                                </ResponsiveControl>
+                                <DimensionControl
+									label={__("Border Width", "digiblocks")}
+									value={borderWidth}
+									onChange={(value) => setAttributes({ borderWidth: value })}
+								/>
                             )}
                             
-                            <ResponsiveControl
-                                label={__('Border Radius', 'digiblocks')}
-                            >
-                                <DimensionControl
-                                    values={borderRadius[localActiveDevice]}
-                                    onChange={(value) =>
-                                        setAttributes({
-                                            borderRadius: {
-                                                ...borderRadius,
-                                                [localActiveDevice]: value,
-                                            },
-                                        })
-                                    }
-                                    units={[
-                                        { label: 'px', value: 'px' },
-                                        { label: '%', value: '%' }
-                                    ]}
-                                />
-                            </ResponsiveControl>
-                            
-                            <BoxShadowControl
-                                label={__('Shadow', 'digiblocks')}
-                                normalValue={shadow}
-                                onNormalChange={(value) => setAttributes({ shadow: value })}
-                            />
+                            <DimensionControl
+								label={__("Border Radius", "digiblocks")}
+								value={borderRadius}
+								onChange={(value) => setAttributes({ borderRadius: value })}
+								units={[ { label: 'px', value: 'px' }, { label: '%', value: '%' } ]}
+							/>
                         </TabPanelBody>
-                        
+
                         <TabPanelBody
                             tab="style"
-                            name="spacing"
-                            title={__('Spacing', 'digiblocks')}
+                            name="shadow"
+                            title={__('Box Shadow', 'digiblocks')}
                             initialOpen={false}
                         >
-                            <ResponsiveControl
-                                label={__('Padding', 'digiblocks')}
-                            >
-                                <DimensionControl
-                                    values={padding[localActiveDevice]}
-                                    onChange={(value) =>
-                                        setAttributes({
-                                            padding: {
-                                                ...padding,
-                                                [localActiveDevice]: value,
-                                            },
-                                        })
-                                    }
-                                />
-                            </ResponsiveControl>
-                            
-                            <ResponsiveControl
-                                label={__('Margin', 'digiblocks')}
-                            >
-                                <DimensionControl
-                                    values={margin[localActiveDevice]}
-                                    onChange={(value) =>
-                                        setAttributes({
-                                            margin: {
-                                                ...margin,
-                                                [localActiveDevice]: value,
-                                            },
-                                        })
-                                    }
-                                />
-                            </ResponsiveControl>
+                            <BoxShadowControl
+                                normalValue={boxShadow}
+                                hoverValue={boxShadowHover}
+                                onNormalChange={(value) => setAttributes({ boxShadow: value })}
+                                onHoverChange={(value) => setAttributes({ boxShadowHover: value })}
+                            />
                         </TabPanelBody>
                     </>
                 );
@@ -1050,9 +1097,146 @@ const LottieEdit = ({ attributes, setAttributes, clientId }) => {
                     <>
                         <TabPanelBody
                             tab="advanced"
+                            name="spacing"
+                            title={__('Spacing', 'digiblocks')}
+                            initialOpen={true}
+                        >
+                            <DimensionControl
+								label={__("Padding", "digiblocks")}
+								value={padding}
+								onChange={(value) => setAttributes({ padding: value })}
+							/>
+                            
+                            <DimensionControl
+								label={__("Margin", "digiblocks")}
+								value={margin}
+								onChange={(value) => setAttributes({ margin: value })}
+							/>
+                        </TabPanelBody>
+
+                        <TabPanelBody
+                            tab="advanced"
+                            name="position"
+                            title={__("Position", "digiblocks")}
+                            initialOpen={false}
+                        >
+                            <SelectControl
+                                label={__("Position", "digiblocks")}
+                                value={position}
+                                options={[
+                                    { label: __("Default", "digiblocks"), value: "default" },
+                                    { label: __("Relative", "digiblocks"), value: "relative" },
+                                    { label: __("Absolute", "digiblocks"), value: "absolute" },
+                                    { label: __("Fixed", "digiblocks"), value: "fixed" },
+                                ]}
+                                onChange={(value) => setAttributes({ position: value })}
+                                __nextHasNoMarginBottom={true}
+                            />
+
+                            {position !== 'default' && (
+                                <>
+                                    <ToggleGroupControl
+                                        label={__("Horizontal Orientation", "digiblocks")}
+                                        value={horizontalOrientation}
+                                        isBlock
+                                        onChange={(value) => setAttributes({ horizontalOrientation: value })}
+                                        __nextHasNoMarginBottom={true}
+                                    >
+                                        <ToggleGroupControlOption
+                                            value="left"
+                                            label={__("Left", "digiblocks")}
+                                        />
+                                        <ToggleGroupControlOption
+                                            value="right"
+                                            label={__("Right", "digiblocks")}
+                                        />
+                                    </ToggleGroupControl>
+
+                                    <ResponsiveRangeControl
+                                        label={__("Offset", "digiblocks")}
+                                        value={horizontalOffset}
+                                        onChange={(value) => setAttributes({ horizontalOffset: value })}
+                                        units={[
+                                            { label: 'px', value: 'px' },
+                                            { label: '%', value: '%' },
+                                            { label: 'em', value: 'em' },
+                                            { label: 'rem', value: 'rem' },
+                                            { label: 'vw', value: 'vw' },
+                                            { label: 'vh', value: 'vh' },
+                                        ]}
+                                        defaultUnit="px"
+                                        min={0}
+                                        max={getMaxValue(horizontalOffset?.[localActiveDevice]?.unit || 'px')}
+                                        step={getStepValue(horizontalOffset?.[localActiveDevice]?.unit || 'px')}
+                                    />
+
+                                    <ToggleGroupControl
+                                        label={__("Vertical Orientation", "digiblocks")}
+                                        value={verticalOrientation}
+                                        isBlock
+                                        onChange={(value) => setAttributes({ verticalOrientation: value })}
+                                        __nextHasNoMarginBottom={true}
+                                    >
+                                        <ToggleGroupControlOption
+                                            value="top"
+                                            label={__("Top", "digiblocks")}
+                                        />
+                                        <ToggleGroupControlOption
+                                            value="bottom"
+                                            label={__("Bottom", "digiblocks")}
+                                        />
+                                    </ToggleGroupControl>
+
+                                    <ResponsiveRangeControl
+                                        label={__("Offset", "digiblocks")}
+                                        value={verticalOffset}
+                                        onChange={(value) => setAttributes({ verticalOffset: value })}
+                                        units={[
+                                            { label: 'px', value: 'px' },
+                                            { label: '%', value: '%' },
+                                            { label: 'em', value: 'em' },
+                                            { label: 'rem', value: 'rem' },
+                                            { label: 'vw', value: 'vw' },
+                                            { label: 'vh', value: 'vh' },
+                                        ]}
+                                        defaultUnit="px"
+                                        min={0}
+                                        max={getMaxValue(verticalOffset?.[localActiveDevice]?.unit || 'px')}
+                                        step={getStepValue(verticalOffset?.[localActiveDevice]?.unit || 'px')}
+                                    />
+                                </>
+                            )}
+
+                            <RangeControl
+                                label={__("Z-Index", "digiblocks")}
+                                value={zIndex}
+                                onChange={(value) => setAttributes({ zIndex: value })}
+                                min={-999}
+                                max={9999}
+                                allowReset={true}
+                                __nextHasNoMarginBottom={true}
+                            />
+                        </TabPanelBody>
+
+						<TabPanelBody
+                            tab="advanced"
+                            name="transform"
+                            title={__('Transform', 'digiblocks')}
+                            initialOpen={false}
+                        >
+                            <TransformControl
+                                normalValue={transform}
+                                hoverValue={transformHover}
+                                onNormalChange={(value) => setAttributes({ transform: value })}
+                                onHoverChange={(value) => setAttributes({ transformHover: value })}
+                            />
+                        </TabPanelBody>
+
+						<TabPanelBody
+                            tab="advanced"
                             name="animation"
                             title={__('Animation', 'digiblocks')}
-                            initialOpen={true}
+                            initialOpen={false}
                         >
                             <SelectControl
                                 label={__('Animation Effect', 'digiblocks')}
@@ -1062,6 +1246,34 @@ const LottieEdit = ({ attributes, setAttributes, clientId }) => {
                                 __next40pxDefaultSize={true}
                                 __nextHasNoMarginBottom={true}
                             />
+
+							{animation && animation !== 'none' && (
+								<>
+									<SelectControl
+										label={__("Animation Duration", "digiblocks")}
+										value={animationDuration}
+										options={[
+											{ label: __("Slow", "digiblocks"), value: "slow" },
+											{ label: __("Normal", "digiblocks"), value: "normal" },
+											{ label: __("Fast", "digiblocks"), value: "fast" }
+										]}
+										onChange={(value) => setAttributes({ animationDuration: value })}
+										__next40pxDefaultSize={true}
+										__nextHasNoMarginBottom={true}
+									/>
+									
+									<TextControl
+										label={__("Animation Delay (ms)", "digiblocks")}
+										value={animationDelay || 0}
+										onChange={(value) => setAttributes({ animationDelay: parseInt(value) || 0 })}
+										type="number"
+										min={0}
+										step={100}
+										__next40pxDefaultSize={true}
+										__nextHasNoMarginBottom={true}
+									/>
+								</>
+							)}
                             
                             {/* Animation Preview Button */}
                             {animation && animation !== 'none' && (
@@ -1284,10 +1496,10 @@ const LottieEdit = ({ attributes, setAttributes, clientId }) => {
                         className="digiblocks-lottie-container" 
                         ref={containerRef} 
                         style={{
-                            width: `${width[localActiveDevice]}${widthUnit}`,
-                            height: `${height[localActiveDevice]}${heightUnit}`,
-                            position: 'relative'
-                        }}
+							width: getVal(width, localActiveDevice) || '300px',
+							height: getVal(height, localActiveDevice) || '300px',
+							position: 'relative'
+						}}
                     >
                         <canvas 
                             ref={canvasRef}

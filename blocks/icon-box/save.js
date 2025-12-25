@@ -7,7 +7,7 @@ const { useBlockProps, RichText } = wp.blockEditor;
  * Save function for the Icon Box block
  */
 const IconBoxSave = ({ attributes }) => {
-    const { 
+    const {
         id,
         iconSource,
         customSvg,
@@ -19,6 +19,8 @@ const IconBoxSave = ({ attributes }) => {
 		badgeText,
         content,
         animation,
+        animationDuration,
+        animationDelay,
         hoverEffect,
         anchor,
         customClasses,
@@ -27,14 +29,18 @@ const IconBoxSave = ({ attributes }) => {
         linkUrl,
         linkOpenInNewTab,
         linkRel,
-        buttonText
+        buttonText,
+        buttonIconSource,
+        buttonIcon,
+        buttonCustomSvg,
+        buttonIconPosition
     } = attributes;
 
     // Build class names
     const blockClasses = [
         "digiblocks-icon-box",
         id,
-        animation !== "none" ? `animate-${animation}` : "",
+        animation !== "none" ? `animate-${animation} digi-animate-hidden` : "",
         hoverEffect !== "none" ? `has-hover-${hoverEffect}` : "",
         customClasses || "" // Add custom classes if they exist
     ]
@@ -46,6 +52,12 @@ const IconBoxSave = ({ attributes }) => {
         className: blockClasses,
         id: anchor || null,
     });
+
+    // Add animation data attributes only if animation is active
+    if (animation && animation !== "none") {
+        blockProps["data-animation-duration"] = animationDuration || "normal";
+        blockProps["data-animation-delay"] = animationDelay || 0;
+    }
 
     // Render icon 
     const renderIcon = () => {
@@ -88,16 +100,36 @@ const IconBoxSave = ({ attributes }) => {
         if (!linkEnabled || linkType !== 'button') {
             return null;
         }
-        
+
+        let buttonIconElement = null;
+
+        if (buttonIconSource === 'library' && buttonIcon && buttonIcon.svg) {
+            buttonIconElement = (
+                <span
+                    className="digiblocks-button-icon"
+                    dangerouslySetInnerHTML={{ __html: buttonIcon.svg }}
+                />
+            );
+        } else if (buttonIconSource === 'custom' && buttonCustomSvg && buttonCustomSvg.trim() !== '') {
+            buttonIconElement = (
+                <span
+                    className="digiblocks-button-icon"
+                    dangerouslySetInnerHTML={{ __html: buttonCustomSvg }}
+                />
+            );
+        }
+
         return (
             <div className="digiblocks-button-wrapper">
-                <a 
+                <a
                     className="digiblocks-button"
                     href={linkUrl || '#'}
                     target={linkOpenInNewTab ? "_blank" : "_self"}
                     rel={linkOpenInNewTab ? (linkRel || "noopener noreferrer") : linkRel}
                 >
+                    {buttonIconPosition === 'before' && buttonIconElement}
                     <RichText.Content tagName="span" value={buttonText} />
+                    {buttonIconPosition === 'after' && buttonIconElement}
                 </a>
             </div>
         );

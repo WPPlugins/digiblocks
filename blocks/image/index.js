@@ -12,7 +12,7 @@ import ImageSave from './save';
  * Register Image block
  */
 registerBlockType('digiblocks/image', {
-    apiVersion: 2,
+    apiVersion: 3,
     title: digiBlocksData.blocks['image'].title,
     category: 'digiblocks',
     icon: {
@@ -83,30 +83,30 @@ registerBlockType('digiblocks/image', {
             selector: 'figcaption',
             default: '',
         },
+        dimensionType: {
+            type: 'string',
+            default: 'default',
+        },
+        containerWidth: {
+            type: 'string',
+            default: 'auto',
+        },
         width: {
-            type: 'object',
-            default: {
-                desktop: 100,
-                tablet: 100,
-                mobile: 100
-            }
-        },
-        widthUnit: {
-            type: 'string',
-            default: '%'
-        },
-        height: {
-            type: 'object',
-            default: {
-                desktop: 'auto',
-                tablet: 'auto',
-                mobile: 'auto'
-            }
-        },
-        heightUnit: {
-            type: 'string',
-            default: 'px'
-        },
+			type: "object",
+			default: {
+				desktop: { value: 100, unit: "%" },
+				tablet: { value: "", unit: "" },
+				mobile: { value: "", unit: "" }
+			}
+		},
+		height: {
+			type: "object",
+			default: {
+				desktop: { value: "", unit: "px" },
+				tablet: { value: "", unit: "" },
+				mobile: { value: "", unit: "" }
+			}
+		},
         sizeSlug: {
             type: 'string',
             default: 'large',
@@ -210,6 +210,14 @@ registerBlockType('digiblocks/image', {
             type: 'string',
             default: 'none'
         },
+		animationDuration: {
+			type: 'string',
+			default: 'normal'
+		},
+		animationDelay: {
+			type: 'number',
+			default: ''
+		},
         hoverEffect: {
             type: 'string',
             default: 'none'
@@ -226,17 +234,94 @@ registerBlockType('digiblocks/image', {
             type: 'boolean',
             default: true,
         },
+        position: {
+            type: 'string',
+            default: 'default',
+        },
+        horizontalOrientation: {
+            type: 'string',
+            default: 'left',
+        },
+        horizontalOffset: {
+            type: 'object',
+            default: {
+                desktop: { value: 0, unit: 'px' },
+                tablet: { value: '', unit: 'px' },
+                mobile: { value: '', unit: 'px' },
+            },
+        },
+        verticalOrientation: {
+            type: 'string',
+            default: 'top',
+        },
+        verticalOffset: {
+            type: 'object',
+            default: {
+                desktop: { value: 0, unit: 'px' },
+                tablet: { value: '', unit: 'px' },
+                mobile: { value: '', unit: 'px' },
+            },
+        },
+        zIndex: {
+            type: 'number',
+            default: '',
+        },
+		transform: {
+            type: 'object',
+            default: {
+                rotate: { desktop: '', tablet: '', mobile: '' },
+                rotate3d: false,
+                rotateX: { desktop: '', tablet: '', mobile: '' },
+                rotateY: { desktop: '', tablet: '', mobile: '' },
+                perspective: { desktop: '', tablet: '', mobile: '' },
+                offsetX: { desktop: { value: '', unit: 'px' }, tablet: { value: '', unit: 'px' }, mobile: { value: '', unit: 'px' } },
+                offsetY: { desktop: { value: '', unit: 'px' }, tablet: { value: '', unit: 'px' }, mobile: { value: '', unit: 'px' } },
+                keepProportions: true,
+                scale: { desktop: '', tablet: '', mobile: '' },
+                scaleX: { desktop: '', tablet: '', mobile: '' },
+                scaleY: { desktop: '', tablet: '', mobile: '' },
+                skewX: { desktop: '', tablet: '', mobile: '' },
+                skewY: { desktop: '', tablet: '', mobile: '' },
+                flipHorizontal: false,
+                flipVertical: false,
+                xAnchor: { desktop: 'center', tablet: '', mobile: '' },
+                yAnchor: { desktop: 'center', tablet: '', mobile: '' },
+                transitionDuration: ''
+            }
+        },
+        transformHover: {
+            type: 'object',
+            default: {
+                rotate: { desktop: '', tablet: '', mobile: '' },
+                rotate3d: false,
+                rotateX: { desktop: '', tablet: '', mobile: '' },
+                rotateY: { desktop: '', tablet: '', mobile: '' },
+                perspective: { desktop: '', tablet: '', mobile: '' },
+                offsetX: { desktop: { value: '', unit: 'px' }, tablet: { value: '', unit: 'px' }, mobile: { value: '', unit: 'px' } },
+                offsetY: { desktop: { value: '', unit: 'px' }, tablet: { value: '', unit: 'px' }, mobile: { value: '', unit: 'px' } },
+                keepProportions: true,
+                scale: { desktop: '', tablet: '', mobile: '' },
+                scaleX: { desktop: '', tablet: '', mobile: '' },
+                scaleY: { desktop: '', tablet: '', mobile: '' },
+                skewX: { desktop: '', tablet: '', mobile: '' },
+                skewY: { desktop: '', tablet: '', mobile: '' },
+                flipHorizontal: false,
+                flipVertical: false,
+                xAnchor: { desktop: 'center', tablet: '', mobile: '' },
+                yAnchor: { desktop: 'center', tablet: '', mobile: '' },
+                transitionDuration: ''
+            }
+        },
     },
     example: {
         attributes: {
             imageUrl: 'https://s.w.org/images/core/5.3/MtBlanc1.jpg',
             sizeSlug: 'large',
             width: {
-                desktop: 100,
+                desktop: { value: 100, unit: "%" },
                 tablet: 100,
                 mobile: 100
-            },
-            widthUnit: '%'
+            }
         },
     },
     edit: ImageEdit,

@@ -11,7 +11,7 @@ import RowSave from './save';
  * Register Row block
  */
 registerBlockType('digiblocks/row', {
-    apiVersion: 2,
+    apiVersion: 3,
     title: digiBlocksData.blocks['row'].title,
     category: 'digiblocks',
     icon: {
@@ -49,6 +49,14 @@ registerBlockType('digiblocks/row', {
                 mobile: false
             }
         },
+		flexDirection: {
+			type: 'object',
+			default: {
+				desktop: '',
+				tablet: '',
+				mobile: ''
+			}
+		},
         anchor: {
             type: 'string',
             default: ''
@@ -58,27 +66,27 @@ registerBlockType('digiblocks/row', {
             default: ''
         },
         contentWidth: {
-            type: 'object',
-            default: {
-                desktop: parseInt(digiBlocksData.contentWidth) || 1200,
-                tablet: '',
-                mobile: ''
-            }
-        },
-        contentMaxWidth: {
-            type: 'object',
-            default: {
-                desktop: parseInt(digiBlocksData.contentMaxWidth) || 90,
-                tablet: '',
-                mobile: ''
-            }
-        },
+			type: 'object',
+			default: {
+				desktop: { value: parseInt(digiBlocksData.contentWidth) || 1200, unit: 'px' },
+				tablet: { value: '', unit: '' },
+				mobile: { value: '', unit: '' }
+			}
+		},
+		contentMaxWidth: {
+			type: 'object',
+			default: {
+				desktop: { value: parseInt(digiBlocksData.contentMaxWidth) || 90, unit: '%' },
+				tablet: { value: '', unit: '' },
+				mobile: { value: '', unit: '' }
+			}
+		},
         heightType: {
             type: 'object',
             default: {
                 desktop: 'auto',
-                tablet: 'auto',
-                mobile: 'auto'
+                tablet: '',
+                mobile: ''
             }
         },
 		nestedWidth: {
@@ -106,13 +114,13 @@ registerBlockType('digiblocks/row', {
             }
         },
         minHeight: {
-            type: 'object',
-            default: {
-                desktop: 0,
-                tablet: 0,
-                mobile: 0
-            }
-        },
+			type: 'object',
+			default: {
+				desktop: { value: 0, unit: 'px' },
+				tablet: { value: '', unit: '' },
+				mobile: { value: '', unit: '' }
+			}
+		},
         gap: {
             type: 'object',
             default: {
@@ -125,27 +133,14 @@ registerBlockType('digiblocks/row', {
             type: 'boolean',
             default: false
         },
-        zIndex: {
-            type: 'number',
-            default: 0
-        },
         backgroundColor: {
             type: 'string',
             default: ''
         },
         backgroundGradient: {
-            type: 'object',
-            default: {
-                enable: false,
-                type: 'linear',
-                angle: 90,
-                position: 'center center',
-                colors: [
-                    { color: '#667eea', position: 0 },
-                    { color: '#764ba2', position: 100 }
-                ]
-            }
-        },
+			type: 'string',
+			default: ''
+		},
         backgroundImage: {
             type: 'object',
             default: {
@@ -186,6 +181,10 @@ registerBlockType('digiblocks/row', {
             }
         },
         backgroundOverlay: {
+            type: 'string',
+            default: ''
+        },
+		backgroundOverlayGradient: {
             type: 'string',
             default: ''
         },
@@ -264,6 +263,92 @@ registerBlockType('digiblocks/row', {
         animation: {
             type: 'string',
             default: 'none'
+        },
+		animationDuration: {
+			type: 'string',
+			default: 'normal'
+		},
+		animationDelay: {
+			type: 'number',
+			default: ''
+		},
+        position: {
+            type: 'string',
+            default: 'default',
+        },
+        horizontalOrientation: {
+            type: 'string',
+            default: 'left',
+        },
+        horizontalOffset: {
+            type: 'object',
+            default: {
+                desktop: { value: 0, unit: 'px' },
+                tablet: { value: '', unit: 'px' },
+                mobile: { value: '', unit: 'px' },
+            },
+        },
+        verticalOrientation: {
+            type: 'string',
+            default: 'top',
+        },
+        verticalOffset: {
+            type: 'object',
+            default: {
+                desktop: { value: 0, unit: 'px' },
+                tablet: { value: '', unit: 'px' },
+                mobile: { value: '', unit: 'px' },
+            },
+        },
+        zIndex: {
+            type: 'number',
+            default: '',
+        },
+		transform: {
+            type: 'object',
+            default: {
+                rotate: { desktop: '', tablet: '', mobile: '' },
+                rotate3d: false,
+                rotateX: { desktop: '', tablet: '', mobile: '' },
+                rotateY: { desktop: '', tablet: '', mobile: '' },
+                perspective: { desktop: '', tablet: '', mobile: '' },
+                offsetX: { desktop: { value: '', unit: 'px' }, tablet: { value: '', unit: 'px' }, mobile: { value: '', unit: 'px' } },
+                offsetY: { desktop: { value: '', unit: 'px' }, tablet: { value: '', unit: 'px' }, mobile: { value: '', unit: 'px' } },
+                keepProportions: true,
+                scale: { desktop: '', tablet: '', mobile: '' },
+                scaleX: { desktop: '', tablet: '', mobile: '' },
+                scaleY: { desktop: '', tablet: '', mobile: '' },
+                skewX: { desktop: '', tablet: '', mobile: '' },
+                skewY: { desktop: '', tablet: '', mobile: '' },
+                flipHorizontal: false,
+                flipVertical: false,
+                xAnchor: { desktop: 'center', tablet: '', mobile: '' },
+                yAnchor: { desktop: 'center', tablet: '', mobile: '' },
+                transitionDuration: ''
+            }
+        },
+        transformHover: {
+            type: 'object',
+            default: {
+                rotate: { desktop: '', tablet: '', mobile: '' },
+                rotate3d: false,
+                rotateX: { desktop: '', tablet: '', mobile: '' },
+                rotateY: { desktop: '', tablet: '', mobile: '' },
+                perspective: { desktop: '', tablet: '', mobile: '' },
+                offsetX: { desktop: { value: '', unit: 'px' }, tablet: { value: '', unit: 'px' }, mobile: { value: '', unit: 'px' } },
+                offsetY: { desktop: { value: '', unit: 'px' }, tablet: { value: '', unit: 'px' }, mobile: { value: '', unit: 'px' } },
+                keepProportions: true,
+                scale: { desktop: '', tablet: '', mobile: '' },
+                scaleX: { desktop: '', tablet: '', mobile: '' },
+                scaleY: { desktop: '', tablet: '', mobile: '' },
+                skewX: { desktop: '', tablet: '', mobile: '' },
+                skewY: { desktop: '', tablet: '', mobile: '' },
+                flipHorizontal: false,
+                flipVertical: false,
+                xAnchor: { desktop: 'center', tablet: '', mobile: '' },
+                yAnchor: { desktop: 'center', tablet: '', mobile: '' },
+                transitionDuration: ''
+            }
         },
     },
     example: {

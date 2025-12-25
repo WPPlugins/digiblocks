@@ -12,7 +12,7 @@ import PricingTableSave from './save';
  * Register Pricing Table block
  */
 registerBlockType('digiblocks/pricing-table', {
-    apiVersion: 2,
+    apiVersion: 3,
     title: digiBlocksData.blocks['pricing-table'].title,
     category: 'digiblocks',
     icon: {
@@ -72,84 +72,77 @@ registerBlockType('digiblocks/pricing-table', {
             type: 'string',
             default: 'none',
         },
+		animationDuration: {
+			type: 'string',
+			default: 'normal'
+		},
+		animationDelay: {
+			type: 'number',
+			default: ''
+		},
         titleTypography: {
 			type: 'object',
 			default: {
 				fontFamily: '',
-				fontSize: { desktop: 20, tablet: '', mobile: '' },
-				fontSizeUnit: 'px',
+				fontSize: { desktop: { value: 20, unit: 'px' }, tablet: { value: '', unit: 'px' }, mobile: { value: '', unit: 'px' } },
 				fontWeight: '500',
 				fontStyle: 'normal',
 				textTransform: '',
 				textDecoration: '',
-				lineHeight: { desktop: 1.4, tablet: '', mobile: '' },
-				lineHeightUnit: 'em',
-				letterSpacing: { desktop: 0, tablet: '', mobile: '' },
-				letterSpacingUnit: 'px'
+				lineHeight: { desktop: { value: 1.4, unit: 'em' }, tablet: { value: '', unit: 'em' }, mobile: { value: '', unit: 'em' } },
+				letterSpacing: { desktop: { value: '', unit: 'px' }, tablet: { value: '', unit: 'px' }, mobile: { value: '', unit: 'px' } }
 			}
 		},
         headingTypography: {
 			type: 'object',
 			default: {
 				fontFamily: '',
-				fontSize: { desktop: 36, tablet: '', mobile: '' },
-				fontSizeUnit: 'px',
+				fontSize: { desktop: { value: 36, unit: 'px' }, tablet: { value: '', unit: 'px' }, mobile: { value: '', unit: 'px' } },
 				fontWeight: 'bold',
 				fontStyle: 'normal',
 				textTransform: '',
 				textDecoration: '',
-				lineHeight: { desktop: 1.2, tablet: '', mobile: '' },
-				lineHeightUnit: 'em',
-				letterSpacing: { desktop: 0, tablet: '', mobile: '' },
-				letterSpacingUnit: 'px'
+				lineHeight: { desktop: { value: 1.2, unit: 'em' }, tablet: { value: '', unit: 'em' }, mobile: { value: '', unit: 'em' } },
+				letterSpacing: { desktop: { value: '', unit: 'px' }, tablet: { value: '', unit: 'px' }, mobile: { value: '', unit: 'px' } }
 			}
 		},
         textTypography: {
 			type: 'object',
 			default: {
 				fontFamily: '',
-				fontSize: { desktop: 16, tablet: '', mobile: '' },
-				fontSizeUnit: 'px',
+				fontSize: { desktop: { value: 16, unit: 'px' }, tablet: { value: '', unit: 'px' }, mobile: { value: '', unit: 'px' } },
 				fontWeight: '',
 				fontStyle: 'normal',
 				textTransform: '',
 				textDecoration: '',
-				lineHeight: { desktop: 1.5, tablet: '', mobile: '' },
-				lineHeightUnit: 'em',
-				letterSpacing: { desktop: 0, tablet: '', mobile: '' },
-				letterSpacingUnit: 'px'
+				lineHeight: { desktop: { value: 1.5, unit: 'em' }, tablet: { value: '', unit: 'em' }, mobile: { value: '', unit: 'em' } },
+				letterSpacing: { desktop: { value: '', unit: 'px' }, tablet: { value: '', unit: 'px' }, mobile: { value: '', unit: 'px' } }
 			}
 		},
         contentTypography: {
 			type: 'object',
 			default: {
 				fontFamily: '',
-				fontSize: { desktop: 16, tablet: '', mobile: '' },
-				fontSizeUnit: 'px',
+				fontSize: { desktop: { value: 16, unit: 'px' }, tablet: { value: '', unit: 'px' }, mobile: { value: '', unit: 'px' } },
 				fontWeight: '',
 				fontStyle: 'normal',
 				textTransform: '',
 				textDecoration: '',
-				lineHeight: { desktop: 1.6, tablet: '', mobile: '' },
-				lineHeightUnit: 'em',
-				letterSpacing: { desktop: 0, tablet: '', mobile: '' },
-				letterSpacingUnit: 'px'
+				lineHeight: { desktop: { value: 1.6, unit: 'em' }, tablet: { value: '', unit: 'em' }, mobile: { value: '', unit: 'em' } },
+				letterSpacing: { desktop: { value: '', unit: 'px' }, tablet: { value: '', unit: 'px' }, mobile: { value: '', unit: 'px' } }
 			}
 		},
        	buttonTypography: {
 			type: 'object',
 			default: {
 				fontFamily: '',
-				fontSize: { desktop: 16, tablet: '', mobile: '' },
-				fontSizeUnit: 'px',
+				fontSize: { desktop: { value: 16, unit: 'px' }, tablet: { value: '', unit: 'px' }, mobile: { value: '', unit: 'px' } },
 				fontWeight: '500',
 				fontStyle: 'normal',
 				textTransform: '',
 				textDecoration: '',
-				lineHeight: { desktop: 1.4, tablet: '', mobile: '' },
-				lineHeightUnit: 'em',
-				letterSpacing: { desktop: 0, tablet: '', mobile: '' },
-				letterSpacingUnit: 'px'
+				lineHeight: { desktop: { value: 1.4, unit: 'em' }, tablet: { value: '', unit: 'em' }, mobile: { value: '', unit: 'em' } },
+				letterSpacing: { desktop: { value: '', unit: 'px' }, tablet: { value: '', unit: 'px' }, mobile: { value: '', unit: 'px' } }
 			}
 		},
         padding: {
@@ -163,7 +156,7 @@ registerBlockType('digiblocks/pricing-table', {
         margin: {
             type: 'object',
             default: {
-                desktop: { top: 0, right: 0, bottom: 30, left: 0, unit: 'px' },
+                desktop: { top: 0, right: 0, bottom: 30, left: 0, unit: 'px', isLinked: false, },
                 tablet: { top: '', right: '', bottom: '', left: '', unit: 'px' },
                 mobile: { top: '', right: '', bottom: '', left: '', unit: 'px' }
             },
@@ -295,6 +288,84 @@ registerBlockType('digiblocks/pricing-table', {
         ribbonBackgroundColor: {
             type: 'string',
             default: '#4a6cf7',
+        },
+        position: {
+            type: 'string',
+            default: 'default',
+        },
+        horizontalOrientation: {
+            type: 'string',
+            default: 'left',
+        },
+        horizontalOffset: {
+            type: 'object',
+            default: {
+                desktop: { value: 0, unit: 'px' },
+                tablet: { value: '', unit: 'px' },
+                mobile: { value: '', unit: 'px' },
+            },
+        },
+        verticalOrientation: {
+            type: 'string',
+            default: 'top',
+        },
+        verticalOffset: {
+            type: 'object',
+            default: {
+                desktop: { value: 0, unit: 'px' },
+                tablet: { value: '', unit: 'px' },
+                mobile: { value: '', unit: 'px' },
+            },
+        },
+        zIndex: {
+            type: 'number',
+            default: '',
+        },
+		transform: {
+            type: 'object',
+            default: {
+                rotate: { desktop: '', tablet: '', mobile: '' },
+                rotate3d: false,
+                rotateX: { desktop: '', tablet: '', mobile: '' },
+                rotateY: { desktop: '', tablet: '', mobile: '' },
+                perspective: { desktop: '', tablet: '', mobile: '' },
+                offsetX: { desktop: { value: '', unit: 'px' }, tablet: { value: '', unit: 'px' }, mobile: { value: '', unit: 'px' } },
+                offsetY: { desktop: { value: '', unit: 'px' }, tablet: { value: '', unit: 'px' }, mobile: { value: '', unit: 'px' } },
+                keepProportions: true,
+                scale: { desktop: '', tablet: '', mobile: '' },
+                scaleX: { desktop: '', tablet: '', mobile: '' },
+                scaleY: { desktop: '', tablet: '', mobile: '' },
+                skewX: { desktop: '', tablet: '', mobile: '' },
+                skewY: { desktop: '', tablet: '', mobile: '' },
+                flipHorizontal: false,
+                flipVertical: false,
+                xAnchor: { desktop: 'center', tablet: '', mobile: '' },
+                yAnchor: { desktop: 'center', tablet: '', mobile: '' },
+                transitionDuration: ''
+            }
+        },
+        transformHover: {
+            type: 'object',
+            default: {
+                rotate: { desktop: '', tablet: '', mobile: '' },
+                rotate3d: false,
+                rotateX: { desktop: '', tablet: '', mobile: '' },
+                rotateY: { desktop: '', tablet: '', mobile: '' },
+                perspective: { desktop: '', tablet: '', mobile: '' },
+                offsetX: { desktop: { value: '', unit: 'px' }, tablet: { value: '', unit: 'px' }, mobile: { value: '', unit: 'px' } },
+                offsetY: { desktop: { value: '', unit: 'px' }, tablet: { value: '', unit: 'px' }, mobile: { value: '', unit: 'px' } },
+                keepProportions: true,
+                scale: { desktop: '', tablet: '', mobile: '' },
+                scaleX: { desktop: '', tablet: '', mobile: '' },
+                scaleY: { desktop: '', tablet: '', mobile: '' },
+                skewX: { desktop: '', tablet: '', mobile: '' },
+                skewY: { desktop: '', tablet: '', mobile: '' },
+                flipHorizontal: false,
+                flipVertical: false,
+                xAnchor: { desktop: 'center', tablet: '', mobile: '' },
+                yAnchor: { desktop: 'center', tablet: '', mobile: '' },
+                transitionDuration: ''
+            }
         },
     },
     example: {

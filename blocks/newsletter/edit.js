@@ -26,7 +26,7 @@ const { useState, useEffect, useRef } = wp.element;
  */
 const { useBlockId, getDimensionCSS, animations, animationPreview } = digi.utils;
 const { tabIcons } = digi.icons;
-const { ResponsiveButtonGroup, ResponsiveControl, DimensionControl, TypographyControl, BoxShadowControl, CustomTabPanel, TabPanelBody, ResponsiveRangeControl } = digi.components;
+const { ResponsiveButtonGroup, ResponsiveControl, DimensionControl, TypographyControl, BoxShadowControl, CustomTabPanel, TabPanelBody, ResponsiveRangeControl, TransformControl } = digi.components;
 
 /**
  * Edit function for the Newsletter block
@@ -91,6 +91,16 @@ const NewsletterEdit = ({ attributes, setAttributes, clientId }) => {
         inputBoxShadow,
         inputBoxShadowHover,
         animation,
+		animationDuration,
+		animationDelay,
+        position,
+        horizontalOrientation,
+        horizontalOffset,
+        verticalOrientation,
+        verticalOffset,
+        zIndex,
+		transform,
+        transformHover,
     } = attributes;
 
     // Create unique class
@@ -99,15 +109,22 @@ const NewsletterEdit = ({ attributes, setAttributes, clientId }) => {
 	// Get responsive value with fallback
 	const getVal = (obj, device) => {
 		if (!obj || typeof obj !== 'object') return null;
-		
+
+		const isEmpty = (val) => {
+			if (val === '' || val === undefined || val === null) return true;
+			if (typeof val === 'object' && val !== null) {
+				return val.value === '' || val.value === undefined || val.value === null;
+			}
+			return false;
+		};
+
 		if (device === 'mobile') {
-			return (obj.mobile !== '' && obj.mobile !== undefined && obj.mobile !== null) ? obj.mobile : 
-				(obj.tablet !== '' && obj.tablet !== undefined && obj.tablet !== null) ? obj.tablet : 
+			return !isEmpty(obj.mobile) ? obj.mobile :
+				!isEmpty(obj.tablet) ? obj.tablet :
 				obj.desktop;
 		}
 		if (device === 'tablet') {
-			return (obj.tablet !== '' && obj.tablet !== undefined && obj.tablet !== null) ? obj.tablet : 
-				obj.desktop;
+			return !isEmpty(obj.tablet) ? obj.tablet : obj.desktop;
 		}
 		return obj.desktop;
 	};
@@ -142,7 +159,7 @@ const NewsletterEdit = ({ attributes, setAttributes, clientId }) => {
     useEffect(() => {
         if (animation && animation !== 'none') {
             const timeoutId = setTimeout(() => {
-                animationPreview(id, animation, animations, previewTimeoutRef);
+                animationPreview(id, animation, animations, previewTimeoutRef, animationDuration, animationDelay);
             }, 100);
             return () => clearTimeout(timeoutId);
         }
@@ -150,7 +167,7 @@ const NewsletterEdit = ({ attributes, setAttributes, clientId }) => {
 
     // Button click handler
     const handlePreviewClick = () => {
-        animationPreview(id, animation, animations, previewTimeoutRef);
+        animationPreview(id, animation, animations, previewTimeoutRef, animationDuration, animationDelay);
     };
 
     // Animation options
@@ -212,15 +229,218 @@ const NewsletterEdit = ({ attributes, setAttributes, clientId }) => {
         }
     ];
 
+    const getMaxValue = (unit) => {
+        switch (unit) {
+            case '%':
+                return 100;
+            case 'em':
+            case 'rem':
+                return 50;
+            case 'vw':
+            case 'vh':
+                return 100;
+            default:
+                return 2000;
+        }
+    };
+
+    const getStepValue = (unit) => {
+        switch (unit) {
+            case '%':
+            case 'vw':
+            case 'vh':
+                return 1;
+            case 'em':
+            case 'rem':
+                return 0.1;
+            default:
+                return 1;
+        }
+    };
+
+	const getTransformOrigin = (transform, device) => {
+        const xMap = { left: '0%', center: '50%', right: '100%' };
+        const yMap = { top: '0%', center: '50%', bottom: '100%' };
+        
+        const x = xMap[transform.xAnchor?.[device] || 'center'];
+        const y = yMap[transform.yAnchor?.[device] || 'center'];
+        
+        return `${x} ${y}`;
+    };
+
+	const getTransformCSS = (transform, device) => {
+		if (!transform) return '';
+		
+		const transforms = [];
+		
+		const getValue = (prop) => {
+			if (!prop) return '';
+			
+			let val = prop[device];
+			
+			// Check if value is empty
+			const isEmpty = (v) => {
+				if (v === '' || v === undefined || v === null) return true;
+				if (typeof v === 'object' && v !== null) {
+					return v.value === '' || v.value === undefined || v.value === null;
+				}
+				return false;
+			};
+			
+			// Tablet fallback to desktop
+			if (device === 'tablet' && isEmpty(val)) {
+				val = prop.desktop;
+			}
+			
+			// Mobile fallback to tablet, then desktop
+			if (device === 'mobile' && isEmpty(val)) {
+				val = prop.tablet;
+				if (isEmpty(val)) {
+					val = prop.desktop;
+				}
+			}
+			
+			return typeof val === 'object' && val !== null ? (val.value !== undefined ? val.value : '') : val;
+		};
+		
+		const rotateValue = getValue(transform.rotate);
+		if (rotateValue !== '' && rotateValue !== undefined && rotateValue !== null) {
+			if (transform.rotate3d) {
+				const perspectiveValue = getValue(transform.perspective);
+				if (perspectiveValue !== '' && perspectiveValue !== undefined && perspectiveValue !== null) {
+					transforms.push(`perspective(${perspectiveValue}px)`);
+				}
+			}
+			transforms.push(`rotate(${rotateValue}deg)`);
+		}
+		
+		if (transform.rotate3d) {
+			const rotateXValue = getValue(transform.rotateX);
+			if (rotateXValue !== '' && rotateXValue !== undefined && rotateXValue !== null) {
+				transforms.push(`rotateX(${rotateXValue}deg)`);
+			}
+			const rotateYValue = getValue(transform.rotateY);
+			if (rotateYValue !== '' && rotateYValue !== undefined && rotateYValue !== null) {
+				transforms.push(`rotateY(${rotateYValue}deg)`);
+			}
+		}
+		
+		const offsetXValue = transform.offsetX?.[device]?.value;
+		const offsetYValue = transform.offsetY?.[device]?.value;
+		const hasOffsetX = offsetXValue !== '' && offsetXValue !== undefined && offsetXValue !== null;
+		const hasOffsetY = offsetYValue !== '' && offsetYValue !== undefined && offsetYValue !== null;
+		
+		if (hasOffsetX || hasOffsetY) {
+			const x = hasOffsetX ? `${offsetXValue}${transform.offsetX[device].unit || 'px'}` : '0';
+			const y = hasOffsetY ? `${offsetYValue}${transform.offsetY[device].unit || 'px'}` : '0';
+			transforms.push(`translate(${x}, ${y})`);
+		}
+		
+		if (transform.keepProportions) {
+			const scaleValue = getValue(transform.scale);
+			if (scaleValue !== '' && scaleValue !== undefined && scaleValue !== null && scaleValue != 1) {
+				transforms.push(`scale(${scaleValue})`);
+			}
+		} else {
+			const scaleXValue = getValue(transform.scaleX);
+			const scaleYValue = getValue(transform.scaleY);
+			const scaleX = (scaleXValue !== '' && scaleXValue !== undefined && scaleXValue !== null) ? scaleXValue : 1;
+			const scaleY = (scaleYValue !== '' && scaleYValue !== undefined && scaleYValue !== null) ? scaleYValue : 1;
+			if (scaleX != 1 || scaleY != 1) {
+				transforms.push(`scale(${scaleX}, ${scaleY})`);
+			}
+		}
+		
+		const skewXValue = getValue(transform.skewX);
+		if (skewXValue !== '' && skewXValue !== undefined && skewXValue !== null) {
+			transforms.push(`skewX(${skewXValue}deg)`);
+		}
+		const skewYValue = getValue(transform.skewY);
+		if (skewYValue !== '' && skewYValue !== undefined && skewYValue !== null) {
+			transforms.push(`skewY(${skewYValue}deg)`);
+		}
+		
+		if (transform.flipHorizontal) {
+			transforms.push('scaleX(-1)');
+		}
+		if (transform.flipVertical) {
+			transforms.push('scaleY(-1)');
+		}
+		
+		return transforms.length > 0 ? transforms.join(' ') : '';
+	};
+
     // Generate CSS for block styling
     const generateCSS = () => {
         const activeDevice = localActiveDevice;
 
-        // Animation CSS if provided
-        let animationCSS = '';
-        if (animation && animation !== 'none' && animations[animation]) {
-            animationCSS = animations[animation].keyframes;
+        // Position styles
+        let positionCSS = '';
+        if (position && position !== 'default') {
+            positionCSS += `position: ${position} !important;`;
+            
+            let horizontalValue = horizontalOffset?.[activeDevice]?.value;
+            const horizontalUnit = horizontalOffset?.[activeDevice]?.unit || 'px';
+            if (horizontalValue === '' || horizontalValue === undefined) {
+                if (activeDevice === 'tablet') {
+                    horizontalValue = horizontalOffset?.desktop?.value;
+                } else if (activeDevice === 'mobile') {
+                    horizontalValue = horizontalOffset?.tablet?.value !== '' && horizontalOffset?.tablet?.value !== undefined
+                        ? horizontalOffset?.tablet?.value
+                        : horizontalOffset?.desktop?.value;
+                }
+            }
+            if (horizontalValue !== '' && horizontalValue !== undefined) {
+                if (horizontalOrientation === 'left') {
+                    positionCSS += `left: ${horizontalValue}${horizontalUnit};`;
+                } else {
+                    positionCSS += `right: ${horizontalValue}${horizontalUnit};`;
+                }
+            }
+            
+            let verticalValue = verticalOffset?.[activeDevice]?.value;
+            const verticalUnit = verticalOffset?.[activeDevice]?.unit || 'px';
+            if (verticalValue === '' || verticalValue === undefined) {
+                if (activeDevice === 'tablet') {
+                    verticalValue = verticalOffset?.desktop?.value;
+                } else if (activeDevice === 'mobile') {
+                    verticalValue = verticalOffset?.tablet?.value !== '' && verticalOffset?.tablet?.value !== undefined
+                        ? verticalOffset?.tablet?.value
+                        : verticalOffset?.desktop?.value;
+                }
+            }
+            if (verticalValue !== '' && verticalValue !== undefined) {
+                if (verticalOrientation === 'top') {
+                    positionCSS += `top: ${verticalValue}${verticalUnit};`;
+                } else {
+                    positionCSS += `bottom: ${verticalValue}${verticalUnit};`;
+                }
+            }
         }
+
+        if (zIndex !== '' && zIndex !== undefined && zIndex !== null) {
+            positionCSS += `z-index: ${zIndex};`;
+        }
+
+		// Transform
+		let transformCSS = '';
+		const transformValue = getTransformCSS(transform, activeDevice);
+		if (transformValue) {
+			transformCSS += `transform: ${transformValue};`;
+			transformCSS += `transform-origin: ${getTransformOrigin(transform, activeDevice)};`;
+		}
+
+		const transformHoverValue = getTransformCSS(transformHover, activeDevice);
+		if (transformHoverValue && transformHover && transformHover.transitionDuration !== '' && transformHover.transitionDuration !== undefined && transformHover.transitionDuration !== null) {
+			const duration = transformHover.transitionDuration;
+			transformCSS += `transition: transform ${duration}ms ease;`;
+		}
+
+		let transformHoverCSS = '';
+		if (transformHoverValue) {
+			transformHoverCSS += `transform: ${transformHoverValue};`;
+			transformHoverCSS += `transform-origin: ${getTransformOrigin(transformHover, activeDevice)};`;
+		}
         
         return `
             /* Newsletter Block - ${id} */
@@ -233,12 +453,15 @@ const NewsletterEdit = ({ attributes, setAttributes, clientId }) => {
                 ${getDimensionCSS(containerBorderRadius, 'border-radius', activeDevice)}
                 transition: all 0.3s ease;
                 text-align: ${getVal(align, activeDevice) === 'center' ? 'center' : getVal(align, activeDevice) === 'right' ? 'right' : 'left'};
+                ${positionCSS}
+				${transformCSS}
             }
 
             .${id}:hover {
                 ${backgroundHoverColor ? `background-color: ${backgroundHoverColor};` : ''}
                 ${containerBorderHoverColor ? `border-color: ${containerBorderHoverColor};` : ''}
                 ${boxShadowHover?.enable ? `box-shadow: ${boxShadowHover.horizontal}px ${boxShadowHover.vertical}px ${boxShadowHover.blur}px ${boxShadowHover.spread}px ${boxShadowHover.color};` : ''}
+				${transformHoverCSS}
             }
 
             /* Newsletter Title */
@@ -247,13 +470,13 @@ const NewsletterEdit = ({ attributes, setAttributes, clientId }) => {
                 margin-top: 0;
                 margin-bottom: ${getVal(spacing, activeDevice)?.value || 20}${getVal(spacing, activeDevice)?.unit || 'px'};
                 ${titleTypography.fontFamily ? `font-family: ${titleTypography.fontFamily};` : ''}
-                ${getVal(titleTypography.fontSize, activeDevice) ? `font-size: ${getVal(titleTypography.fontSize, activeDevice)}${titleTypography.fontSizeUnit || 'px'};` : ''}
+                ${(getVal(titleTypography.fontSize, activeDevice) && getVal(titleTypography.fontSize, activeDevice).value !== "" && getVal(titleTypography.fontSize, activeDevice).value !== null && getVal(titleTypography.fontSize, activeDevice).value !== undefined) ? `font-size: ${getVal(titleTypography.fontSize, activeDevice).value}${getVal(titleTypography.fontSize, activeDevice).unit};` : ''}
                 ${titleTypography.fontWeight ? `font-weight: ${titleTypography.fontWeight};` : ''}
                 ${titleTypography.fontStyle ? `font-style: ${titleTypography.fontStyle};` : ''}
                 ${titleTypography.textTransform ? `text-transform: ${titleTypography.textTransform};` : ''}
                 ${titleTypography.textDecoration ? `text-decoration: ${titleTypography.textDecoration};` : ''}
-                ${getVal(titleTypography.lineHeight, activeDevice) ? `line-height: ${getVal(titleTypography.lineHeight, activeDevice)}${titleTypography.lineHeightUnit || 'em'};` : ''}
-                ${getVal(titleTypography.letterSpacing, activeDevice) ? `letter-spacing: ${getVal(titleTypography.letterSpacing, activeDevice)}${titleTypography.letterSpacingUnit || 'px'};` : ''}
+                ${(getVal(titleTypography.lineHeight, activeDevice) && getVal(titleTypography.lineHeight, activeDevice).value !== "" && getVal(titleTypography.lineHeight, activeDevice).value !== null && getVal(titleTypography.lineHeight, activeDevice).value !== undefined) ? `line-height: ${getVal(titleTypography.lineHeight, activeDevice).value}${getVal(titleTypography.lineHeight, activeDevice).unit};` : ''}
+                ${(getVal(titleTypography.letterSpacing, activeDevice) && getVal(titleTypography.letterSpacing, activeDevice).value !== "" && getVal(titleTypography.letterSpacing, activeDevice).value !== null && getVal(titleTypography.letterSpacing, activeDevice).value !== undefined) ? `letter-spacing: ${getVal(titleTypography.letterSpacing, activeDevice).value}${getVal(titleTypography.letterSpacing, activeDevice).unit};` : ''}
                 transition: color 0.3s ease;
             }
 
@@ -266,13 +489,13 @@ const NewsletterEdit = ({ attributes, setAttributes, clientId }) => {
                 color: ${descriptionColor};
                 margin-bottom: ${spacing[activeDevice]?.value || 20}${spacing[activeDevice]?.unit || 'px'};
                 ${contentTypography.fontFamily ? `font-family: ${contentTypography.fontFamily};` : ''}
-                ${getVal(contentTypography.fontSize, activeDevice) ? `font-size: ${getVal(contentTypography.fontSize, activeDevice)}${contentTypography.fontSizeUnit || 'px'};` : ''}
+                ${(getVal(contentTypography.fontSize, activeDevice) && getVal(contentTypography.fontSize, activeDevice).value !== "" && getVal(contentTypography.fontSize, activeDevice).value !== null && getVal(contentTypography.fontSize, activeDevice).value !== undefined) ? `font-size: ${getVal(contentTypography.fontSize, activeDevice).value}${getVal(contentTypography.fontSize, activeDevice).unit};` : ''}
                 ${contentTypography.fontWeight ? `font-weight: ${contentTypography.fontWeight};` : ''}
                 ${contentTypography.fontStyle ? `font-style: ${contentTypography.fontStyle};` : ''}
                 ${contentTypography.textTransform ? `text-transform: ${contentTypography.textTransform};` : ''}
                 ${contentTypography.textDecoration ? `text-decoration: ${contentTypography.textDecoration};` : ''}
-                ${getVal(contentTypography.lineHeight, activeDevice) ? `line-height: ${getVal(contentTypography.lineHeight, activeDevice)}${contentTypography.lineHeightUnit || 'em'};` : ''}
-				${getVal(contentTypography.letterSpacing, activeDevice) !== null ? `letter-spacing: ${getVal(contentTypography.letterSpacing, activeDevice)}${contentTypography.letterSpacingUnit || 'px'};` : ''}
+                ${(getVal(contentTypography.lineHeight, activeDevice) && getVal(contentTypography.lineHeight, activeDevice).value !== "" && getVal(contentTypography.lineHeight, activeDevice).value !== null && getVal(contentTypography.lineHeight, activeDevice).value !== undefined) ? `line-height: ${getVal(contentTypography.lineHeight, activeDevice).value}${getVal(contentTypography.lineHeight, activeDevice).unit};` : ''}
+				${(getVal(contentTypography.letterSpacing, activeDevice) && getVal(contentTypography.letterSpacing, activeDevice).value !== "" && getVal(contentTypography.letterSpacing, activeDevice).value !== null && getVal(contentTypography.letterSpacing, activeDevice).value !== undefined) ? `letter-spacing: ${getVal(contentTypography.letterSpacing, activeDevice).value}${getVal(contentTypography.letterSpacing, activeDevice).unit};` : ''}
             }
 
             /* Newsletter Form */
@@ -309,8 +532,8 @@ const NewsletterEdit = ({ attributes, setAttributes, clientId }) => {
                 left: 16px;
                 top: 50%;
                 transform: translateY(-50%);
-                ${textTypography.fontSize?.[activeDevice] ? `width: ${textTypography.fontSize[activeDevice]}${textTypography.fontSizeUnit || 'px'};` : 'width: 1em;'}
-                ${textTypography.fontSize?.[activeDevice] ? `height: ${textTypography.fontSize[activeDevice]}${textTypography.fontSizeUnit || 'px'};` : 'height: 1em;'}
+                ${(getVal(textTypography.fontSize, activeDevice) && getVal(textTypography.fontSize, activeDevice).value !== "" && getVal(textTypography.fontSize, activeDevice).value !== null && getVal(textTypography.fontSize, activeDevice).value !== undefined) ? `width: ${getVal(textTypography.fontSize, activeDevice).value}${getVal(textTypography.fontSize, activeDevice).unit};` : 'width: 1em;'}
+                ${(getVal(textTypography.fontSize, activeDevice) && getVal(textTypography.fontSize, activeDevice).value !== "" && getVal(textTypography.fontSize, activeDevice).value !== null && getVal(textTypography.fontSize, activeDevice).value !== undefined) ? `height: ${getVal(textTypography.fontSize, activeDevice).value}${getVal(textTypography.fontSize, activeDevice).unit};` : 'height: 1em;'}
                 fill: ${inputTextColor};
                 pointer-events: none;
                 z-index: 2;
@@ -328,13 +551,13 @@ const NewsletterEdit = ({ attributes, setAttributes, clientId }) => {
                 ${getDimensionCSS(inputBorderRadius, 'border-radius', activeDevice)}
                 ${inputBoxShadow?.enable ? `box-shadow: ${inputBoxShadow.horizontal}px ${inputBoxShadow.vertical}px ${inputBoxShadow.blur}px ${inputBoxShadow.spread}px ${inputBoxShadow.color};` : ''}
                 ${textTypography.fontFamily ? `font-family: ${textTypography.fontFamily};` : ''}
-                ${getVal(textTypography.fontSize, activeDevice) ? `font-size: ${getVal(textTypography.fontSize, activeDevice)}${textTypography.fontSizeUnit || 'px'};` : ''}
+                ${(getVal(textTypography.fontSize, activeDevice) && getVal(textTypography.fontSize, activeDevice).value !== "" && getVal(textTypography.fontSize, activeDevice).value !== null && getVal(textTypography.fontSize, activeDevice).value !== undefined) ? `font-size: ${getVal(textTypography.fontSize, activeDevice).value}${getVal(textTypography.fontSize, activeDevice).unit};` : ''}
                 ${textTypography.fontWeight ? `font-weight: ${textTypography.fontWeight};` : ''}
                 ${textTypography.fontStyle ? `font-style: ${textTypography.fontStyle};` : ''}
                 ${textTypography.textTransform ? `text-transform: ${textTypography.textTransform};` : ''}
                 ${textTypography.textDecoration ? `text-decoration: ${textTypography.textDecoration};` : ''}
-                ${getVal(textTypography.lineHeight, activeDevice) ? `line-height: ${getVal(textTypography.lineHeight, activeDevice)}${textTypography.lineHeightUnit || 'em'};` : ''}
-				${getVal(textTypography.letterSpacing, activeDevice) !== null ? `letter-spacing: ${getVal(textTypography.letterSpacing, activeDevice)}${textTypography.letterSpacingUnit || 'px'};` : ''}
+                ${(getVal(textTypography.lineHeight, activeDevice) && getVal(textTypography.lineHeight, activeDevice).value !== "" && getVal(textTypography.lineHeight, activeDevice).value !== null && getVal(textTypography.lineHeight, activeDevice).value !== undefined) ? `line-height: ${getVal(textTypography.lineHeight, activeDevice).value}${getVal(textTypography.lineHeight, activeDevice).unit};` : ''}
+				${(getVal(textTypography.letterSpacing, activeDevice) && getVal(textTypography.letterSpacing, activeDevice).value !== "" && getVal(textTypography.letterSpacing, activeDevice).value !== null && getVal(textTypography.letterSpacing, activeDevice).value !== undefined) ? `letter-spacing: ${getVal(textTypography.letterSpacing, activeDevice).value}${getVal(textTypography.letterSpacing, activeDevice).unit};` : ''}
                 transition: all 0.3s ease;
                 outline: none;
 				box-shadow: none;
@@ -361,15 +584,14 @@ const NewsletterEdit = ({ attributes, setAttributes, clientId }) => {
                 background-color: ${buttonBackgroundColor};
 				${buttonBorderStyle !== 'none' ? 'border: ' + (buttonBorderWidth[activeDevice] || 1) + 'px ' + (buttonBorderStyle || 'solid') + ' ' + buttonBorderColor + ';' : 'border: none;'}
                 ${getDimensionCSS(buttonBorderRadius, 'border-radius', activeDevice)}
-                ${getVal(buttonTypography.fontSize, activeDevice) ? `font-size: ${getVal(buttonTypography.fontSize, activeDevice)}${buttonTypography.fontSizeUnit || 'px'};` : ''}
                 ${buttonTypography.fontFamily ? `font-family: ${buttonTypography.fontFamily};` : ''}
-                ${buttonTypography.fontSize?.[activeDevice] ? `font-size: ${buttonTypography.fontSize[activeDevice]}${buttonTypography.fontSizeUnit || 'px'};` : ''}
+                ${(getVal(buttonTypography.fontSize, activeDevice) && getVal(buttonTypography.fontSize, activeDevice).value !== "" && getVal(buttonTypography.fontSize, activeDevice).value !== null && getVal(buttonTypography.fontSize, activeDevice).value !== undefined) ? `font-size: ${getVal(buttonTypography.fontSize, activeDevice).value}${getVal(buttonTypography.fontSize, activeDevice).unit};` : ''}
                 ${buttonTypography.fontWeight ? `font-weight: ${buttonTypography.fontWeight};` : ''}
                 ${buttonTypography.fontStyle ? `font-style: ${buttonTypography.fontStyle};` : ''}
                 ${buttonTypography.textTransform ? `text-transform: ${buttonTypography.textTransform};` : ''}
                 ${buttonTypography.textDecoration ? `text-decoration: ${buttonTypography.textDecoration};` : ''}
-                ${getVal(buttonTypography.lineHeight, activeDevice) ? `line-height: ${getVal(buttonTypography.lineHeight, activeDevice)}${buttonTypography.lineHeightUnit || 'em'};` : ''}
-				${getVal(buttonTypography.letterSpacing, activeDevice) !== null ? `letter-spacing: ${getVal(buttonTypography.letterSpacing, activeDevice)}${buttonTypography.letterSpacingUnit || 'px'};` : ''}
+                ${(getVal(buttonTypography.lineHeight, activeDevice) && getVal(buttonTypography.lineHeight, activeDevice).value !== "" && getVal(buttonTypography.lineHeight, activeDevice).value !== null && getVal(buttonTypography.lineHeight, activeDevice).value !== undefined) ? `line-height: ${getVal(buttonTypography.lineHeight, activeDevice).value}${getVal(buttonTypography.lineHeight, activeDevice).unit};` : ''}
+				${(getVal(buttonTypography.letterSpacing, activeDevice) && getVal(buttonTypography.letterSpacing, activeDevice).value !== "" && getVal(buttonTypography.letterSpacing, activeDevice).value !== null && getVal(buttonTypography.letterSpacing, activeDevice).value !== undefined) ? `letter-spacing: ${getVal(buttonTypography.letterSpacing, activeDevice).value}${getVal(buttonTypography.letterSpacing, activeDevice).unit};` : ''}
                 cursor: pointer;
                 transition: all 0.3s ease;
                 ${layout === 'stacked' ? 'width: 100%;' : 'white-space: nowrap;'}
@@ -401,9 +623,6 @@ const NewsletterEdit = ({ attributes, setAttributes, clientId }) => {
                 color: #721c24;
                 border: 1px solid #f5c6cb;
             }
-
-            /* Animation keyframes */
-            ${animationCSS}
 
 			/* Responsive */
 			@media (max-width: 767px) {
@@ -569,14 +788,13 @@ const NewsletterEdit = ({ attributes, setAttributes, clientId }) => {
 									{ label: 'em', value: 'em' },
 									{ label: 'rem', value: 'rem' },
                                 ]}
-                                defaultUnit="px"
                                 min={0}
                                 max={100}
                                 step={1}
                                 defaultValues={{
                                     desktop: { value: 20, unit: 'px' },
-									tablet: { value: 20, unit: 'px' },
-									mobile: { value: 20, unit: 'px' }
+									tablet: { value: '', unit: 'px' },
+									mobile: { value: '', unit: 'px' }
                                 }}
                             />
 
@@ -589,14 +807,13 @@ const NewsletterEdit = ({ attributes, setAttributes, clientId }) => {
 									{ label: 'em', value: 'em' },
 									{ label: 'rem', value: 'rem' },
                                 ]}
-                                defaultUnit="px"
                                 min={0}
                                 max={50}
                                 step={1}
                                 defaultValues={{
                                     desktop: { value: 10, unit: 'px' },
-                                    tablet: { value: 8, unit: 'px' },
-                                    mobile: { value: 6, unit: 'px' },
+                                    tablet: { value: '', unit: 'px' },
+                                    mobile: { value: '', unit: 'px' }
                                 }}
                             />
                         </TabPanelBody>
@@ -770,42 +987,24 @@ const NewsletterEdit = ({ attributes, setAttributes, clientId }) => {
                                 label={__('Title Typography', 'digiblocks')}
                                 value={titleTypography}
                                 onChange={(value) => setAttributes({ titleTypography: value })}
-                                defaults={{
-                                    fontSize: { desktop: 24, tablet: 22, mobile: 20 },
-                                    fontWeight: '600',
-                                    lineHeight: { desktop: 1.4, tablet: 1.3, mobile: 1.2 },
-                                }}
                             />
                             
                             <TypographyControl
                                 label={__('Description Typography', 'digiblocks')}
                                 value={contentTypography}
                                 onChange={(value) => setAttributes({ contentTypography: value })}
-                                defaults={{
-                                    fontSize: { desktop: 16, tablet: 15, mobile: 14 },
-                                    lineHeight: { desktop: 1.5, tablet: 1.4, mobile: 1.3 },
-                                }}
                             />
 
                             <TypographyControl
                                 label={__('Input Typography', 'digiblocks')}
                                 value={textTypography}
                                 onChange={(value) => setAttributes({ textTypography: value })}
-                                defaults={{
-                                    fontSize: { desktop: 16, tablet: 15, mobile: 14 },
-                                    lineHeight: { desktop: 1.5, tablet: 1.4, mobile: 1.3 },
-                                }}
                             />
                             
                             <TypographyControl
                                 label={__('Button Typography', 'digiblocks')}
                                 value={buttonTypography}
                                 onChange={(value) => setAttributes({ buttonTypography: value })}
-                                defaults={{
-                                    fontSize: { desktop: 16, tablet: 15, mobile: 14 },
-                                    fontWeight: '500',
-                                    lineHeight: { desktop: 1.5, tablet: 1.4, mobile: 1.3 },
-                                }}
                             />
                         </TabPanelBody>
 
@@ -846,25 +1045,15 @@ const NewsletterEdit = ({ attributes, setAttributes, clientId }) => {
 								/>
 							</ResponsiveControl>
 							
-							<ResponsiveControl
+							<DimensionControl
 								label={__('Container Border Radius', 'digiblocks')}
-							>
-								<DimensionControl
-									values={containerBorderRadius[localActiveDevice]}
-									onChange={(value) =>
-										setAttributes({
-											containerBorderRadius: {
-												...containerBorderRadius,
-												[localActiveDevice]: value,
-											},
-										})
-									}
-									units={[
-										{ label: 'px', value: 'px' },
-										{ label: '%', value: '%' }
-									]}
-								/>
-							</ResponsiveControl>
+								value={containerBorderRadius}
+								onChange={(value) => setAttributes({ containerBorderRadius: value })}
+								units={[
+									{ label: 'px', value: 'px' },
+									{ label: '%', value: '%' }
+								]}
+							/>
 
                             <h4>{__('Input Border', 'digiblocks')}</h4>
                             
@@ -897,25 +1086,15 @@ const NewsletterEdit = ({ attributes, setAttributes, clientId }) => {
                                 />
                             </ResponsiveControl>
                             
-                            <ResponsiveControl
+                            <DimensionControl
                                 label={__('Input Border Radius', 'digiblocks')}
-                            >
-                                <DimensionControl
-                                    values={inputBorderRadius[localActiveDevice]}
-                                    onChange={(value) =>
-                                        setAttributes({
-                                            inputBorderRadius: {
-                                                ...inputBorderRadius,
-                                                [localActiveDevice]: value,
-                                            },
-                                        })
-                                    }
-                                    units={[
-                                        { label: 'px', value: 'px' },
-                                        { label: '%', value: '%' }
-                                    ]}
-                                />
-                            </ResponsiveControl>
+                                value={inputBorderRadius}
+                                onChange={(value) => setAttributes({ inputBorderRadius: value })}
+                                units={[
+                                    { label: 'px', value: 'px' },
+                                    { label: '%', value: '%' }
+                                ]}
+                            />
 
                             <h4>{__('Button Border', 'digiblocks')}</h4>
                             
@@ -948,25 +1127,15 @@ const NewsletterEdit = ({ attributes, setAttributes, clientId }) => {
                                 />
                             </ResponsiveControl>
                             
-                            <ResponsiveControl
+                            <DimensionControl
                                 label={__('Button Border Radius', 'digiblocks')}
-                            >
-                                <DimensionControl
-                                    values={buttonBorderRadius[localActiveDevice]}
-                                    onChange={(value) =>
-                                        setAttributes({
-                                            buttonBorderRadius: {
-                                                ...buttonBorderRadius,
-                                                [localActiveDevice]: value,
-                                            },
-                                        })
-                                    }
-                                    units={[
-                                        { label: 'px', value: 'px' },
-                                        { label: '%', value: '%' }
-                                    ]}
-                                />
-                            </ResponsiveControl>
+                                value={buttonBorderRadius}
+                                onChange={(value) => setAttributes({ buttonBorderRadius: value })}
+                                units={[
+                                    { label: 'px', value: 'px' },
+                                    { label: '%', value: '%' }
+                                ]}
+                            />
                         </TabPanelBody>
 
                         <TabPanelBody
@@ -999,45 +1168,6 @@ const NewsletterEdit = ({ attributes, setAttributes, clientId }) => {
                                 onHoverChange={(value) => setAttributes({ buttonBoxShadowHover: value })}
                             />
                         </TabPanelBody>
-                        
-                        <TabPanelBody
-                            tab="style"
-                            name="spacing"
-                            title={__('Spacing', 'digiblocks')}
-                            initialOpen={false}
-                        >
-                            <ResponsiveControl
-                                label={__('Padding', 'digiblocks')}
-                            >
-                                <DimensionControl
-                                    values={padding[localActiveDevice]}
-                                    onChange={(value) =>
-                                        setAttributes({
-                                            padding: {
-                                                ...padding,
-                                                [localActiveDevice]: value,
-                                            },
-                                        })
-                                    }
-                                />
-                            </ResponsiveControl>
-                            
-                            <ResponsiveControl
-                                label={__('Margin', 'digiblocks')}
-                            >
-                                <DimensionControl
-                                    values={margin[localActiveDevice]}
-                                    onChange={(value) =>
-                                        setAttributes({
-                                            margin: {
-                                                ...margin,
-                                                [localActiveDevice]: value,
-                                            },
-                                        })
-                                    }
-                                />
-                            </ResponsiveControl>
-                        </TabPanelBody>
                     </>
                 );
             case 'advanced':
@@ -1045,9 +1175,146 @@ const NewsletterEdit = ({ attributes, setAttributes, clientId }) => {
                     <>
                         <TabPanelBody
                             tab="advanced"
+                            name="spacing"
+                            title={__('Spacing', 'digiblocks')}
+                            initialOpen={true}
+                        >
+                            <DimensionControl
+                                label={__('Padding', 'digiblocks')}
+                                value={padding}
+                                onChange={(value) => setAttributes({ padding: value })}
+                            />
+                            
+                            <DimensionControl
+                                label={__('Margin', 'digiblocks')}
+                                value={margin}
+                                onChange={(value) => setAttributes({ margin: value })}
+                            />
+                        </TabPanelBody>
+
+                        <TabPanelBody
+                            tab="advanced"
+                            name="position"
+                            title={__("Position", "digiblocks")}
+                            initialOpen={false}
+                        >
+                            <SelectControl
+                                label={__("Position", "digiblocks")}
+                                value={position}
+                                options={[
+                                    { label: __("Default", "digiblocks"), value: "default" },
+                                    { label: __("Relative", "digiblocks"), value: "relative" },
+                                    { label: __("Absolute", "digiblocks"), value: "absolute" },
+                                    { label: __("Fixed", "digiblocks"), value: "fixed" },
+                                ]}
+                                onChange={(value) => setAttributes({ position: value })}
+                                __nextHasNoMarginBottom={true}
+                            />
+
+                            {position !== 'default' && (
+                                <>
+                                    <ToggleGroupControl
+                                        label={__("Horizontal Orientation", "digiblocks")}
+                                        value={horizontalOrientation}
+                                        isBlock
+                                        onChange={(value) => setAttributes({ horizontalOrientation: value })}
+                                        __nextHasNoMarginBottom={true}
+                                    >
+                                        <ToggleGroupControlOption
+                                            value="left"
+                                            label={__("Left", "digiblocks")}
+                                        />
+                                        <ToggleGroupControlOption
+                                            value="right"
+                                            label={__("Right", "digiblocks")}
+                                        />
+                                    </ToggleGroupControl>
+
+                                    <ResponsiveRangeControl
+                                        label={__("Offset", "digiblocks")}
+                                        value={horizontalOffset}
+                                        onChange={(value) => setAttributes({ horizontalOffset: value })}
+                                        units={[
+                                            { label: 'px', value: 'px' },
+                                            { label: '%', value: '%' },
+                                            { label: 'em', value: 'em' },
+                                            { label: 'rem', value: 'rem' },
+                                            { label: 'vw', value: 'vw' },
+                                            { label: 'vh', value: 'vh' },
+                                        ]}
+                                        defaultUnit="px"
+                                        min={0}
+                                        max={getMaxValue(horizontalOffset?.[localActiveDevice]?.unit || 'px')}
+                                        step={getStepValue(horizontalOffset?.[localActiveDevice]?.unit || 'px')}
+                                    />
+
+                                    <ToggleGroupControl
+                                        label={__("Vertical Orientation", "digiblocks")}
+                                        value={verticalOrientation}
+                                        isBlock
+                                        onChange={(value) => setAttributes({ verticalOrientation: value })}
+                                        __nextHasNoMarginBottom={true}
+                                    >
+                                        <ToggleGroupControlOption
+                                            value="top"
+                                            label={__("Top", "digiblocks")}
+                                        />
+                                        <ToggleGroupControlOption
+                                            value="bottom"
+                                            label={__("Bottom", "digiblocks")}
+                                        />
+                                    </ToggleGroupControl>
+
+                                    <ResponsiveRangeControl
+                                        label={__("Offset", "digiblocks")}
+                                        value={verticalOffset}
+                                        onChange={(value) => setAttributes({ verticalOffset: value })}
+                                        units={[
+                                            { label: 'px', value: 'px' },
+                                            { label: '%', value: '%' },
+                                            { label: 'em', value: 'em' },
+                                            { label: 'rem', value: 'rem' },
+                                            { label: 'vw', value: 'vw' },
+                                            { label: 'vh', value: 'vh' },
+                                        ]}
+                                        defaultUnit="px"
+                                        min={0}
+                                        max={getMaxValue(verticalOffset?.[localActiveDevice]?.unit || 'px')}
+                                        step={getStepValue(verticalOffset?.[localActiveDevice]?.unit || 'px')}
+                                    />
+                                </>
+                            )}
+
+                            <RangeControl
+                                label={__("Z-Index", "digiblocks")}
+                                value={zIndex}
+                                onChange={(value) => setAttributes({ zIndex: value })}
+                                min={-999}
+                                max={9999}
+                                allowReset={true}
+                                __nextHasNoMarginBottom={true}
+                            />
+                        </TabPanelBody>
+
+						<TabPanelBody
+                            tab="advanced"
+                            name="transform"
+                            title={__('Transform', 'digiblocks')}
+                            initialOpen={false}
+                        >
+                            <TransformControl
+                                normalValue={transform}
+                                hoverValue={transformHover}
+                                onNormalChange={(value) => setAttributes({ transform: value })}
+                                onHoverChange={(value) => setAttributes({ transformHover: value })}
+                            />
+                        </TabPanelBody>
+
+						<TabPanelBody
+                            tab="advanced"
                             name="animation"
                             title={__('Animation', 'digiblocks')}
-                            initialOpen={true}
+                            initialOpen={false}
                         >
                             <SelectControl
                                 label={__('Animation Effect', 'digiblocks')}
@@ -1057,6 +1324,34 @@ const NewsletterEdit = ({ attributes, setAttributes, clientId }) => {
                                 __next40pxDefaultSize={true}
                                 __nextHasNoMarginBottom={true}
                             />
+
+							{animation && animation !== 'none' && (
+								<>
+									<SelectControl
+										label={__("Animation Duration", "digiblocks")}
+										value={animationDuration}
+										options={[
+											{ label: __("Slow", "digiblocks"), value: "slow" },
+											{ label: __("Normal", "digiblocks"), value: "normal" },
+											{ label: __("Fast", "digiblocks"), value: "fast" }
+										]}
+										onChange={(value) => setAttributes({ animationDuration: value })}
+										__next40pxDefaultSize={true}
+										__nextHasNoMarginBottom={true}
+									/>
+									
+									<TextControl
+										label={__("Animation Delay (ms)", "digiblocks")}
+										value={animationDelay || 0}
+										onChange={(value) => setAttributes({ animationDelay: parseInt(value) || 0 })}
+										type="number"
+										min={0}
+										step={100}
+										__next40pxDefaultSize={true}
+										__nextHasNoMarginBottom={true}
+									/>
+								</>
+							)}
                             
                             {/* Animation Preview Button */}
                             {animation && animation !== 'none' && (

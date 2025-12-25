@@ -8,19 +8,12 @@ body .components-base-control__field {
     flex-direction: column;
 }
 
-.digiblocks-control__header {
-    display: flex;
-    width: 100%;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 10px;
-}
-
 /* Control Actions */
 .digiblocks-control__actions {
     position: relative;
     top: 0;
     display: flex;
+    align-items: center;
     direction: initial;
 }
 
@@ -189,9 +182,9 @@ body .components-button.is-secondary.digiblocks-reset.is-small {
 
 /* Main Container */
 .digiblocks-dimension-control {
-    margin-bottom: 25px;
-}
+    margin-bottom: 15px;
 
-.digiblocks-dimension-control.is-responsive {
-    margin-bottom: 0;
+    &:last-child {
+        margin-bottom: 0;
+    }
 }

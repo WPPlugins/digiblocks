@@ -10,11 +10,11 @@ const {
     AlignmentToolbar
 } = wp.blockEditor;
 const {
+    TextControl,
     ToggleControl,
     SelectControl,
     RangeControl,
     Button,
-    TextControl,
     __experimentalToggleGroupControl: ToggleGroupControl,
     __experimentalToggleGroupControlOption: ToggleGroupControlOption,
     BaseControl
@@ -26,7 +26,7 @@ const { useState, useEffect, useRef } = wp.element;
  */
 const { useBlockId, animations, animationPreview } = digi.utils;
 const { tabIcons } = digi.icons;
-const { ResponsiveControl, TypographyControl, CustomTabPanel, TabPanelBody } = digi.components;
+const { ResponsiveControl, ResponsiveRangeControl, TypographyControl, CustomTabPanel, TabPanelBody, TransformControl } = digi.components;
 
 /**
  * SeparatorStylePreview Component - Creates a visual preview of a separator style
@@ -210,34 +210,75 @@ const SeparatorEdit = ({ attributes, setAttributes, clientId }) => {
         primaryColor,
         secondaryColor,
         width,
-        widthUnit,
         height,
-        heightUnit,
         borderRadius,
         margin,
         animation,
+		animationDuration,
+		animationDelay,
         typography,
         iconSize,
         gap,
-        textColor
+        textColor,
+        position,
+        horizontalOrientation,
+        horizontalOffset,
+        verticalOrientation,
+        verticalOffset,
+        zIndex,
+		transform,
+        transformHover,
     } = attributes;
 
 	// Create unique class
 	useBlockId( id, clientId, setAttributes );
 
-	// Get responsive value with fallback
 	const getVal = (obj, device) => {
 		if (!obj || typeof obj !== 'object') return null;
-		
+
+		const isEmpty = (val) => {
+			if (val === '' || val === undefined || val === null) return true;
+			if (typeof val === 'object' && val !== null) {
+				return val.value === '' || val.value === undefined || val.value === null;
+			}
+			return false;
+		};
+
 		if (device === 'mobile') {
-			return (obj.mobile !== '' && obj.mobile !== undefined && obj.mobile !== null) ? obj.mobile : 
-				(obj.tablet !== '' && obj.tablet !== undefined && obj.tablet !== null) ? obj.tablet : 
+			return !isEmpty(obj.mobile) ? obj.mobile :
+				!isEmpty(obj.tablet) ? obj.tablet :
 				obj.desktop;
 		}
 		if (device === 'tablet') {
-			return (obj.tablet !== '' && obj.tablet !== undefined && obj.tablet !== null) ? obj.tablet : obj.desktop;
+			return !isEmpty(obj.tablet) ? obj.tablet : obj.desktop;
 		}
 		return obj.desktop;
+	};
+
+	const getValueWithUnit = (obj, device) => {
+		if (!obj || typeof obj !== 'object') return '';
+		
+		const deviceValue = obj[device];
+		if (deviceValue && deviceValue.value !== "" && deviceValue.value !== null && deviceValue.value !== undefined) {
+			return `${deviceValue.value}${deviceValue.unit !== null ? deviceValue.unit : ''}`;
+		}
+		
+		// Fallback logic
+		if (device === 'mobile') {
+			const tabletValue = obj.tablet;
+			if (tabletValue && tabletValue.value !== "" && tabletValue.value !== null && tabletValue.value !== undefined) {
+				return `${tabletValue.value}${tabletValue.unit !== null ? tabletValue.unit : ''}`;
+			}
+		}
+		
+		if (device === 'mobile' || device === 'tablet') {
+			const desktopValue = obj.desktop;
+			if (desktopValue && desktopValue.value !== "" && desktopValue.value !== null && desktopValue.value !== undefined) {
+				return `${desktopValue.value}${desktopValue.unit !== null ? desktopValue.unit : ''}`;
+			}
+		}
+		
+		return '';
 	};
 
     // Use global responsive state for local rendering
@@ -294,7 +335,7 @@ const SeparatorEdit = ({ attributes, setAttributes, clientId }) => {
 	useEffect(() => {
 		if (animation && animation !== 'none') {
 			const timeoutId = setTimeout(() => {
-				animationPreview(id, animation, animations, previewTimeoutRef);
+				animationPreview(id, animation, animations, previewTimeoutRef, animationDuration, animationDelay);
 			}, 100);
 			return () => clearTimeout(timeoutId);
 		}
@@ -302,20 +343,8 @@ const SeparatorEdit = ({ attributes, setAttributes, clientId }) => {
 
 	// Button click handler
 	const handlePreviewClick = () => {
-		animationPreview(id, animation, animations, previewTimeoutRef);
+		animationPreview(id, animation, animations, previewTimeoutRef, animationDuration, animationDelay);
 	};
-
-    // Width unit options
-    const widthUnitOptions = [
-        { label: 'px', value: 'px' },
-        { label: '%', value: '%' }
-    ];
-
-    // Height unit options
-    const heightUnitOptions = [
-        { label: 'px', value: 'px' },
-        { label: '%', value: '%' }
-    ];
 
     // Content type options
     const contentTypeOptions = [
@@ -383,6 +412,147 @@ const SeparatorEdit = ({ attributes, setAttributes, clientId }) => {
         }
     };
 
+    const getMaxValue = (unit) => {
+        switch (unit) {
+            case '%':
+                return 100;
+            case 'em':
+            case 'rem':
+                return 50;
+            case 'vw':
+            case 'vh':
+                return 100;
+            default:
+                return 2000;
+        }
+    };
+
+    const getStepValue = (unit) => {
+        switch (unit) {
+            case '%':
+            case 'vw':
+            case 'vh':
+                return 1;
+            case 'em':
+            case 'rem':
+                return 0.1;
+            default:
+                return 1;
+        }
+    };
+
+	const getTransformOrigin = (transform, device) => {
+        const xMap = { left: '0%', center: '50%', right: '100%' };
+        const yMap = { top: '0%', center: '50%', bottom: '100%' };
+        
+        const x = xMap[transform.xAnchor?.[device] || 'center'];
+        const y = yMap[transform.yAnchor?.[device] || 'center'];
+        
+        return `${x} ${y}`;
+    };
+
+	const getTransformCSS = (transform, device) => {
+		if (!transform) return '';
+		
+		const transforms = [];
+		
+		const getValue = (prop) => {
+			if (!prop) return '';
+			
+			let val = prop[device];
+			
+			// Check if value is empty
+			const isEmpty = (v) => {
+				if (v === '' || v === undefined || v === null) return true;
+				if (typeof v === 'object' && v !== null) {
+					return v.value === '' || v.value === undefined || v.value === null;
+				}
+				return false;
+			};
+			
+			// Tablet fallback to desktop
+			if (device === 'tablet' && isEmpty(val)) {
+				val = prop.desktop;
+			}
+			
+			// Mobile fallback to tablet, then desktop
+			if (device === 'mobile' && isEmpty(val)) {
+				val = prop.tablet;
+				if (isEmpty(val)) {
+					val = prop.desktop;
+				}
+			}
+			
+			return typeof val === 'object' && val !== null ? (val.value !== undefined ? val.value : '') : val;
+		};
+		
+		const rotateValue = getValue(transform.rotate);
+		if (rotateValue !== '' && rotateValue !== undefined && rotateValue !== null) {
+			if (transform.rotate3d) {
+				const perspectiveValue = getValue(transform.perspective);
+				if (perspectiveValue !== '' && perspectiveValue !== undefined && perspectiveValue !== null) {
+					transforms.push(`perspective(${perspectiveValue}px)`);
+				}
+			}
+			transforms.push(`rotate(${rotateValue}deg)`);
+		}
+		
+		if (transform.rotate3d) {
+			const rotateXValue = getValue(transform.rotateX);
+			if (rotateXValue !== '' && rotateXValue !== undefined && rotateXValue !== null) {
+				transforms.push(`rotateX(${rotateXValue}deg)`);
+			}
+			const rotateYValue = getValue(transform.rotateY);
+			if (rotateYValue !== '' && rotateYValue !== undefined && rotateYValue !== null) {
+				transforms.push(`rotateY(${rotateYValue}deg)`);
+			}
+		}
+		
+		const offsetXValue = transform.offsetX?.[device]?.value;
+		const offsetYValue = transform.offsetY?.[device]?.value;
+		const hasOffsetX = offsetXValue !== '' && offsetXValue !== undefined && offsetXValue !== null;
+		const hasOffsetY = offsetYValue !== '' && offsetYValue !== undefined && offsetYValue !== null;
+		
+		if (hasOffsetX || hasOffsetY) {
+			const x = hasOffsetX ? `${offsetXValue}${transform.offsetX[device].unit || 'px'}` : '0';
+			const y = hasOffsetY ? `${offsetYValue}${transform.offsetY[device].unit || 'px'}` : '0';
+			transforms.push(`translate(${x}, ${y})`);
+		}
+		
+		if (transform.keepProportions) {
+			const scaleValue = getValue(transform.scale);
+			if (scaleValue !== '' && scaleValue !== undefined && scaleValue !== null && scaleValue != 1) {
+				transforms.push(`scale(${scaleValue})`);
+			}
+		} else {
+			const scaleXValue = getValue(transform.scaleX);
+			const scaleYValue = getValue(transform.scaleY);
+			const scaleX = (scaleXValue !== '' && scaleXValue !== undefined && scaleXValue !== null) ? scaleXValue : 1;
+			const scaleY = (scaleYValue !== '' && scaleYValue !== undefined && scaleYValue !== null) ? scaleYValue : 1;
+			if (scaleX != 1 || scaleY != 1) {
+				transforms.push(`scale(${scaleX}, ${scaleY})`);
+			}
+		}
+		
+		const skewXValue = getValue(transform.skewX);
+		if (skewXValue !== '' && skewXValue !== undefined && skewXValue !== null) {
+			transforms.push(`skewX(${skewXValue}deg)`);
+		}
+		const skewYValue = getValue(transform.skewY);
+		if (skewYValue !== '' && skewYValue !== undefined && skewYValue !== null) {
+			transforms.push(`skewY(${skewYValue}deg)`);
+		}
+		
+		if (transform.flipHorizontal) {
+			transforms.push('scaleX(-1)');
+		}
+		if (transform.flipVertical) {
+			transforms.push('scaleY(-1)');
+		}
+		
+		return transforms.length > 0 ? transforms.join(' ') : '';
+	};
+
     // Generate CSS for the separator
     const generateCSS = () => {
         const activeDevice = window.digi.responsiveState.activeDevice;
@@ -392,8 +562,11 @@ const SeparatorEdit = ({ attributes, setAttributes, clientId }) => {
         const marginValue = margin[activeDevice] || { top: 30, bottom: 30, unit: 'px' };
         
         // Width and height with units
-        const currentWidth = width[activeDevice] || 100;
-        const currentHeight = height[activeDevice] || 3;
+        const widthCSS = getValueWithUnit(width, activeDevice);
+		const heightCSS = getValueWithUnit(height, activeDevice);
+		const borderRadiusCSS = getValueWithUnit(borderRadius, activeDevice);
+		const heightValue = height?.[activeDevice]?.value || height?.desktop?.value || 3;
+		const heightUnitValue = height?.[activeDevice]?.unit || height?.desktop?.unit || 'px';
         
         // Handle different separator styles
         let separatorSpecificStyles = '';
@@ -404,48 +577,48 @@ const SeparatorEdit = ({ attributes, setAttributes, clientId }) => {
             case 'line':
                 separatorBaseStyles = `
                     background-color: ${primaryColor};
-                    height: ${currentHeight}${heightUnit};
-                    width: ${currentWidth}${widthUnit};
-                    border-radius: ${borderRadius[activeDevice] || 0}px;
+                    width: ${widthCSS || '100%'};
+					height: ${heightCSS || '3px'};
+					border-radius: ${borderRadiusCSS || '0px'};
                 `;
                 break;
                 
             case 'dashed':
                 separatorBaseStyles = `
-                    border-top: ${currentHeight}${heightUnit} dashed ${primaryColor};
-                    width: ${currentWidth}${widthUnit};
+                    border-top: ${heightCSS} dashed ${primaryColor};
+                    width: ${widthCSS};
                 `;
                 break;
                 
             case 'dotted':
                 separatorBaseStyles = `
-                    border-top: ${currentHeight}${heightUnit} dotted ${primaryColor};
-                    width: ${currentWidth}${widthUnit};
+                    border-top: ${heightCSS} dotted ${primaryColor};
+                    width: ${widthCSS};
                 `;
                 break;
                 
             case 'double':
                 separatorBaseStyles = `
-                    border-top: ${Math.max(1, Math.floor(currentHeight / 3))}${heightUnit} solid ${primaryColor};
-                    border-bottom: ${Math.max(1, Math.floor(currentHeight / 3))}${heightUnit} solid ${primaryColor};
-                    height: ${currentHeight}${heightUnit};
-                    width: ${currentWidth}${widthUnit};
+					border-top: ${Math.max(1, Math.floor(heightValue / 3))}${heightUnitValue} solid ${primaryColor};
+					border-bottom: ${Math.max(1, Math.floor(heightValue / 3))}${heightUnitValue} solid ${primaryColor};
+                    height: ${heightCSS};
+                    width: ${widthCSS};
                 `;
                 break;
                 
             case 'gradient':
                 separatorBaseStyles = `
                     background: linear-gradient(90deg, ${secondaryColor || 'transparent'} 0%, ${primaryColor} 50%, ${secondaryColor || 'transparent'} 100%);
-                    height: ${currentHeight}${heightUnit};
-                    width: ${currentWidth}${widthUnit};
+                    height: ${heightCSS};
+                    width: ${widthCSS};
                     border-radius: ${borderRadius[activeDevice] || 0}px;
                 `;
                 break;
                 
             case 'shadow':
                 separatorBaseStyles = `
-                    height: ${currentHeight}${heightUnit};
-                    width: ${currentWidth}${widthUnit};
+                    height: ${heightCSS};
+                    width: ${widthCSS};
                     background-color: ${primaryColor};
                     border-radius: ${borderRadius[activeDevice] || 0}px;
                     box-shadow: 0 ${Math.max(2, currentHeight/2)}px ${Math.max(4, currentHeight)}px rgba(0,0,0,0.2);
@@ -529,8 +702,8 @@ const SeparatorEdit = ({ attributes, setAttributes, clientId }) => {
             }
             
             const fontSize = getVal(typography.fontSize, activeDevice);
-			if (fontSize) {
-				typographyStyles += `font-size: ${fontSize}${typography.fontSizeUnit || 'px'};`;
+			if (fontSize && fontSize.value !== "" && fontSize.value !== null && fontSize.value !== undefined) {
+				typographyStyles += `font-size: ${fontSize.value}${fontSize.unit !== null ? fontSize.unit : ''};`;
 			}
             
             if (typography.fontWeight) {
@@ -546,13 +719,13 @@ const SeparatorEdit = ({ attributes, setAttributes, clientId }) => {
             }
             
             const lineHeight = getVal(typography.lineHeight, activeDevice);
-			if (lineHeight) {
-				typographyStyles += `line-height: ${lineHeight}${typography.lineHeightUnit || 'em'};`;
+			if (lineHeight && lineHeight.value !== "" && lineHeight.value !== null && lineHeight.value !== undefined) {
+				typographyStyles += `line-height: ${lineHeight.value}${lineHeight.unit !== null ? lineHeight.unit : ''};`;
 			}
             
             const letterSpacing = getVal(typography.letterSpacing, activeDevice);
-			if (letterSpacing || letterSpacing === 0) {
-				typographyStyles += `letter-spacing: ${letterSpacing}${typography.letterSpacingUnit || 'px'};`;
+			if (letterSpacing && letterSpacing.value !== "" && letterSpacing.value !== null && letterSpacing.value !== undefined) {
+				typographyStyles += `letter-spacing: ${letterSpacing.value}${letterSpacing.unit !== null ? letterSpacing.unit : ''};`;
 			}
             
             contentStyles += `
@@ -560,12 +733,6 @@ const SeparatorEdit = ({ attributes, setAttributes, clientId }) => {
                     ${typographyStyles}
                 }
             `;
-        }
-        
-        // Animation CSS if provided
-        let animationCSS = '';
-        if (animation && animation !== 'none' && animations[animation]) {
-            animationCSS = animations[animation].keyframes;
         }
         
         // Alignment styles
@@ -581,6 +748,74 @@ const SeparatorEdit = ({ attributes, setAttributes, clientId }) => {
                 alignmentStyles = 'margin-left: 0; margin-right: auto;';
                 break;
         }
+
+        // Position styles
+        let positionCSS = '';
+        if (position && position !== 'default') {
+            positionCSS += `position: ${position} !important;`;
+            
+            let horizontalValue = horizontalOffset?.[activeDevice]?.value;
+            const horizontalUnit = horizontalOffset?.[activeDevice]?.unit || 'px';
+            if (horizontalValue === '' || horizontalValue === undefined) {
+                if (activeDevice === 'tablet') {
+                    horizontalValue = horizontalOffset?.desktop?.value;
+                } else if (activeDevice === 'mobile') {
+                    horizontalValue = horizontalOffset?.tablet?.value !== '' && horizontalOffset?.tablet?.value !== undefined
+                        ? horizontalOffset?.tablet?.value
+                        : horizontalOffset?.desktop?.value;
+                }
+            }
+            if (horizontalValue !== '' && horizontalValue !== undefined) {
+                if (horizontalOrientation === 'left') {
+                    positionCSS += `left: ${horizontalValue}${horizontalUnit};`;
+                } else {
+                    positionCSS += `right: ${horizontalValue}${horizontalUnit};`;
+                }
+            }
+            
+            let verticalValue = verticalOffset?.[activeDevice]?.value;
+            const verticalUnit = verticalOffset?.[activeDevice]?.unit || 'px';
+            if (verticalValue === '' || verticalValue === undefined) {
+                if (activeDevice === 'tablet') {
+                    verticalValue = verticalOffset?.desktop?.value;
+                } else if (activeDevice === 'mobile') {
+                    verticalValue = verticalOffset?.tablet?.value !== '' && verticalOffset?.tablet?.value !== undefined
+                        ? verticalOffset?.tablet?.value
+                        : verticalOffset?.desktop?.value;
+                }
+            }
+            if (verticalValue !== '' && verticalValue !== undefined) {
+                if (verticalOrientation === 'top') {
+                    positionCSS += `top: ${verticalValue}${verticalUnit};`;
+                } else {
+                    positionCSS += `bottom: ${verticalValue}${verticalUnit};`;
+                }
+            }
+        }
+
+        if (zIndex !== '' && zIndex !== undefined && zIndex !== null) {
+            positionCSS += `z-index: ${zIndex};`;
+        }
+
+		// Transform
+		let transformCSS = '';
+		const transformValue = getTransformCSS(transform, activeDevice);
+		if (transformValue) {
+			transformCSS += `transform: ${transformValue};`;
+			transformCSS += `transform-origin: ${getTransformOrigin(transform, activeDevice)};`;
+		}
+
+		const transformHoverValue = getTransformCSS(transformHover, activeDevice);
+		if (transformHoverValue && transformHover && transformHover.transitionDuration !== '' && transformHover.transitionDuration !== undefined && transformHover.transitionDuration !== null) {
+			const duration = transformHover.transitionDuration;
+			transformCSS += `transition: transform ${duration}ms ease;`;
+		}
+
+		let transformHoverCSS = '';
+		if (transformHoverValue) {
+			transformHoverCSS += `transform: ${transformHoverValue};`;
+			transformHoverCSS += `transform-origin: ${getTransformOrigin(transformHover, activeDevice)};`;
+		}
         
         // Complete CSS
         return `
@@ -594,6 +829,12 @@ const SeparatorEdit = ({ attributes, setAttributes, clientId }) => {
                 position: relative;
                 clear: both;
                 width: 100%;
+                ${positionCSS}
+				${transformCSS}
+            }
+
+            .${id}:hover {
+				${transformHoverCSS}
             }
             
             .${id} .digiblocks-separator-container {
@@ -611,7 +852,6 @@ const SeparatorEdit = ({ attributes, setAttributes, clientId }) => {
             
             ${separatorSpecificStyles}
             ${contentStyles}
-            ${animationCSS}
             
             /* Responsive styles will be handled by media queries */
             @media (max-width: 991px) {
@@ -621,9 +861,9 @@ const SeparatorEdit = ({ attributes, setAttributes, clientId }) => {
                 }
                 
                 .${id} .digiblocks-separator-line {
-                    width: ${width.tablet ? width.tablet + widthUnit : currentWidth + widthUnit};
-                    height: ${height.tablet ? height.tablet + heightUnit : currentHeight + heightUnit};
-                    ${borderRadius.tablet ? `border-radius: ${borderRadius.tablet}px;` : ''}
+                    ${getVal(width, 'tablet') ? `width: ${getVal(width, 'tablet')};` : ''}
+					${getVal(height, 'tablet') ? `height: ${getVal(height, 'tablet')};` : ''}
+					${getVal(borderRadius, 'tablet') ? `border-radius: ${getVal(borderRadius, 'tablet')};` : ''}
                 }
                 
                 ${contentType === 'icon' ? `
@@ -640,9 +880,9 @@ const SeparatorEdit = ({ attributes, setAttributes, clientId }) => {
                 }
                 
                 .${id} .digiblocks-separator-line {
-                    width: ${width.mobile ? width.mobile + widthUnit : currentWidth + widthUnit};
-                    height: ${height.mobile ? height.mobile + heightUnit : currentHeight + heightUnit};
-                    ${borderRadius.mobile ? `border-radius: ${borderRadius.mobile}px;` : ''}
+                    ${getVal(width, 'mobile') ? `width: ${getVal(width, 'mobile')};` : ''}
+					${getVal(height, 'mobile') ? `height: ${getVal(height, 'mobile')};` : ''}
+					${getVal(borderRadius, 'mobile') ? `border-radius: ${getVal(borderRadius, 'mobile')};` : ''}
                 }
                 
                 ${contentType === 'icon' ? `
@@ -868,187 +1108,58 @@ const SeparatorEdit = ({ attributes, setAttributes, clientId }) => {
                         >
 							{!['wave', 'zigzag', 'slant'].includes(separatorStyle) && (
 								<>
-									<div className="digiblocks-size-type-field-tabs">
-										<div className="digiblocks-responsive-control-inner">
-											<div className="components-base-control">
-												<div className="digiblocks-range-control digiblocks-size-type-field-tabs">
-													<div className="digiblocks-control__header">
-														<div className="digiblocks-responsive-label-wrap">
-															<span className="digiblocks-control-label">{__('Width', 'digiblocks')}</span>
-															<button 
-																type="button" 
-																aria-label={__(`Switch to ${window.digi.responsiveState.getNextDevice()} view`, "digiblocks")}
-																className={`components-button digiblocks-responsive-common-button digiblocks-device-${localActiveDevice}`}
-																onClick={() => window.digi.responsiveState.toggleDevice()}
-															>
-																{window.digi.icons.deviceIcons[localActiveDevice]}
-															</button>
-														</div>
-														<div className="digiblocks-range-control__actions digiblocks-control__actions">
-															<div tabIndex="0">
-																<button 
-																	type="button" 
-																	disabled={width[localActiveDevice] === 100}
-																	className="components-button digiblocks-reset is-secondary is-small"
-																	onClick={() => setAttributes({
-																		width: {
-																			...width,
-																			[localActiveDevice]: 100
-																		}
-																	})}
-																>
-																	<span className="dashicon dashicons dashicons-image-rotate"></span>
-																</button>
-															</div>
-															<ToggleGroupControl
-																value={widthUnit}
-																onChange={(value) => setAttributes({ widthUnit: value })}
-																isBlock
-																isSmall
-																hideLabelFromVision
-																aria-label={__("Width Unit", "digiblocks")}
-																__next40pxDefaultSize={true}
-																__nextHasNoMarginBottom={true}
-															>
-																{widthUnitOptions.map(option => (
-																	<ToggleGroupControlOption
-																		key={option.value}
-																		value={option.value}
-																		label={option.label}
-																	/>
-																))}
-															</ToggleGroupControl>
-														</div>
-													</div>
-													<div className="digiblocks-range-control__mobile-controls">
-														<RangeControl
-															value={width[localActiveDevice]}
-															onChange={(value) => setAttributes({
-																width: {
-																	...width,
-																	[localActiveDevice]: value
-																}
-															})}
-															min={1}
-															max={widthUnit === '%' ? 100 : 1000}
-															step={1}
-															__next40pxDefaultSize={true}
-															__nextHasNoMarginBottom={true}
-														/>
-													</div>
-												</div>
-											</div>
-										</div>
-									</div>
-									
-									<div className="digiblocks-size-type-field-tabs">
-										<div className="digiblocks-responsive-control-inner">
-											<div className="components-base-control">
-												<div className="digiblocks-range-control digiblocks-size-type-field-tabs">
-													<div className="digiblocks-control__header">
-														<div className="digiblocks-responsive-label-wrap">
-															<span className="digiblocks-control-label">{__('Height', 'digiblocks')}</span>
-															<button 
-																type="button" 
-																aria-label={__(`Switch to ${window.digi.responsiveState.getNextDevice()} view`, "digiblocks")}
-																className={`components-button digiblocks-responsive-common-button digiblocks-device-${localActiveDevice}`}
-																onClick={() => window.digi.responsiveState.toggleDevice()}
-															>
-																{window.digi.icons.deviceIcons[localActiveDevice]}
-															</button>
-														</div>
-														<div className="digiblocks-range-control__actions digiblocks-control__actions">
-															<div tabIndex="0">
-																<button 
-																	type="button" 
-																	disabled={height[localActiveDevice] === 3}
-																	className="components-button digiblocks-reset is-secondary is-small"
-																	onClick={() => setAttributes({
-																		height: {
-																			...height,
-																			[localActiveDevice]: 3
-																		}
-																	})}
-																>
-																	<span className="dashicon dashicons dashicons-image-rotate"></span>
-																</button>
-															</div>
-															<ToggleGroupControl
-																value={heightUnit}
-																onChange={(value) => setAttributes({ heightUnit: value })}
-																isBlock
-																isSmall
-																hideLabelFromVision
-																aria-label={__("Height Unit", "digiblocks")}
-																__next40pxDefaultSize={true}
-																__nextHasNoMarginBottom={true}
-															>
-																{heightUnitOptions.map(option => (
-																	<ToggleGroupControlOption
-																		key={option.value}
-																		value={option.value}
-																		label={option.label}
-																	/>
-																))}
-															</ToggleGroupControl>
-														</div>
-													</div>
-													<div className="digiblocks-range-control__mobile-controls">
-														<RangeControl
-															value={height[localActiveDevice]}
-															onChange={(value) => setAttributes({
-																height: {
-																	...height,
-																	[localActiveDevice]: value
-																}
-															})}
-															min={1}
-															max={heightUnit === '%' ? 20 : 100}
-															step={1}
-															__next40pxDefaultSize={true}
-															__nextHasNoMarginBottom={true}
-														/>
-													</div>
-												</div>
-											</div>
-										</div>
-									</div>
+									<ResponsiveRangeControl
+										label={__("Width", "digiblocks")}
+										value={width}
+										onChange={(value) => setAttributes({ width: value })}
+										units={[
+											{ label: 'px', value: 'px' },
+											{ label: '%', value: '%' },
+											{ label: 'em', value: 'em' },
+											{ label: 'rem', value: 'rem' },
+											{ label: 'vw', value: 'vw' },
+										]}
+										defaultValues={{ desktop: { value: 100, unit: '%' }, tablet: { value: '', unit: '' }, mobile: { value: '', unit: '' } }}
+										min={0}
+										max={width?.[localActiveDevice]?.unit === '%' ? 100 : (width?.[localActiveDevice]?.unit === 'vw' ? 100 : (width?.[localActiveDevice]?.unit === 'em' || width?.[localActiveDevice]?.unit === 'rem' ? 50 : 1000))}
+										step={width?.[localActiveDevice]?.unit === 'em' || width?.[localActiveDevice]?.unit === 'rem' ? 0.1 : 1}
+									/>
+
+									<ResponsiveRangeControl
+										label={__("Height", "digiblocks")}
+										value={height}
+										onChange={(value) => setAttributes({ height: value })}
+										units={[
+											{ label: 'px', value: 'px' },
+											{ label: '%', value: '%' },
+											{ label: 'em', value: 'em' },
+											{ label: 'rem', value: 'rem' },
+											{ label: 'vh', value: 'vh' },
+										]}
+										defaultValues={{ desktop: { value: 3, unit: 'px' }, tablet: { value: '', unit: '' }, mobile: { value: '', unit: '' } }}
+										min={0}
+										max={height?.[localActiveDevice]?.unit === '%' ? 100 : (height?.[localActiveDevice]?.unit === 'vh' ? 100 : (height?.[localActiveDevice]?.unit === 'em' || height?.[localActiveDevice]?.unit === 'rem' ? 50 : 1000))}
+										step={height?.[localActiveDevice]?.unit === 'em' || height?.[localActiveDevice]?.unit === 'rem' ? 0.1 : 1}
+									/>
 								</>
                             )}
                             
                             {['line', 'gradient', 'shadow'].includes(separatorStyle) && (
-                                <div className="digiblocks-responsive-control">
-                                    <div className="digiblocks-control__header">
-                                        <div className="digiblocks-responsive-label-wrap">
-                                            <span className="digiblocks-control-label">{__("Border Radius", "digiblocks")}</span>
-                                            <button 
-                                                type="button" 
-                                                aria-label={__(`Switch to ${window.digi.responsiveState.getNextDevice()} view`, "digiblocks")}
-                                                className={`components-button digiblocks-responsive-common-button digiblocks-device-${localActiveDevice}`}
-                                                onClick={() => window.digi.responsiveState.toggleDevice()}
-                                            >
-                                                {window.digi.icons.deviceIcons[localActiveDevice]}
-                                            </button>
-                                        </div>
-                                    </div>
-                                    <div className="digiblocks-responsive-control-content">
-                                        <div className="digiblocks-unit-control">
-                                            <RangeControl
-                                                value={borderRadius[localActiveDevice]}
-                                                onChange={(value) => setAttributes({
-                                                    borderRadius: {
-                                                        ...borderRadius,
-                                                        [localActiveDevice]: value
-                                                    }
-                                                })}
-                                                min={0}
-                                                max={50}
-                                                __next40pxDefaultSize={true}
-                                                __nextHasNoMarginBottom={true}
-                                            />
-                                        </div>
-                                    </div>
-                                </div>
+								<ResponsiveRangeControl
+									label={__("Border Radius", "digiblocks")}
+									value={borderRadius}
+									onChange={(value) => setAttributes({ borderRadius: value })}
+									units={[
+										{ label: 'px', value: 'px' },
+										{ label: '%', value: '%' },
+										{ label: 'em', value: 'em' },
+										{ label: 'rem', value: 'rem' },
+									]}
+									defaultUnit="px"
+									min={0}
+									max={borderRadius?.[localActiveDevice]?.unit === '%' ? 50 : (borderRadius?.[localActiveDevice]?.unit === 'em' || borderRadius?.[localActiveDevice]?.unit === 'rem' ? 10 : 100)}
+									step={borderRadius?.[localActiveDevice]?.unit === 'em' || borderRadius?.[localActiveDevice]?.unit === 'rem' ? 0.1 : 1}
+								/>
                             )}
                             
                             {(contentType === 'text' || contentType === 'icon') && (
@@ -1178,12 +1289,6 @@ const SeparatorEdit = ({ attributes, setAttributes, clientId }) => {
                                     label={__("Text Typography", "digiblocks")}
                                     value={typography}
                                     onChange={(value) => setAttributes({ typography: value })}
-                                    defaults={{
-                                        fontSize: { desktop: 16, tablet: 15, mobile: 14 },
-                                        fontSizeUnit: 'px',
-                                        lineHeight: { desktop: 1.5, tablet: 1.5, mobile: 1.5 },
-                                        lineHeightUnit: 'em',
-                                    }}
                                 />
                             </TabPanelBody>
                         )}
@@ -1194,9 +1299,127 @@ const SeparatorEdit = ({ attributes, setAttributes, clientId }) => {
                     <>
                         <TabPanelBody
                             tab="advanced"
+                            name="position"
+                            title={__("Position", "digiblocks")}
+                            initialOpen={false}
+                        >
+                            <SelectControl
+                                label={__("Position", "digiblocks")}
+                                value={position}
+                                options={[
+                                    { label: __("Default", "digiblocks"), value: "default" },
+                                    { label: __("Relative", "digiblocks"), value: "relative" },
+                                    { label: __("Absolute", "digiblocks"), value: "absolute" },
+                                    { label: __("Fixed", "digiblocks"), value: "fixed" },
+                                ]}
+                                onChange={(value) => setAttributes({ position: value })}
+                                __nextHasNoMarginBottom={true}
+                            />
+
+                            {position !== 'default' && (
+                                <>
+                                    <ToggleGroupControl
+                                        label={__("Horizontal Orientation", "digiblocks")}
+                                        value={horizontalOrientation}
+                                        isBlock
+                                        onChange={(value) => setAttributes({ horizontalOrientation: value })}
+                                        __nextHasNoMarginBottom={true}
+                                    >
+                                        <ToggleGroupControlOption
+                                            value="left"
+                                            label={__("Left", "digiblocks")}
+                                        />
+                                        <ToggleGroupControlOption
+                                            value="right"
+                                            label={__("Right", "digiblocks")}
+                                        />
+                                    </ToggleGroupControl>
+
+                                    <ResponsiveRangeControl
+                                        label={__("Offset", "digiblocks")}
+                                        value={horizontalOffset}
+                                        onChange={(value) => setAttributes({ horizontalOffset: value })}
+                                        units={[
+                                            { label: 'px', value: 'px' },
+                                            { label: '%', value: '%' },
+                                            { label: 'em', value: 'em' },
+                                            { label: 'rem', value: 'rem' },
+                                            { label: 'vw', value: 'vw' },
+                                            { label: 'vh', value: 'vh' },
+                                        ]}
+                                        defaultUnit="px"
+                                        min={0}
+                                        max={getMaxValue(horizontalOffset?.[localActiveDevice]?.unit || 'px')}
+                                        step={getStepValue(horizontalOffset?.[localActiveDevice]?.unit || 'px')}
+                                    />
+
+                                    <ToggleGroupControl
+                                        label={__("Vertical Orientation", "digiblocks")}
+                                        value={verticalOrientation}
+                                        isBlock
+                                        onChange={(value) => setAttributes({ verticalOrientation: value })}
+                                        __nextHasNoMarginBottom={true}
+                                    >
+                                        <ToggleGroupControlOption
+                                            value="top"
+                                            label={__("Top", "digiblocks")}
+                                        />
+                                        <ToggleGroupControlOption
+                                            value="bottom"
+                                            label={__("Bottom", "digiblocks")}
+                                        />
+                                    </ToggleGroupControl>
+
+                                    <ResponsiveRangeControl
+                                        label={__("Offset", "digiblocks")}
+                                        value={verticalOffset}
+                                        onChange={(value) => setAttributes({ verticalOffset: value })}
+                                        units={[
+                                            { label: 'px', value: 'px' },
+                                            { label: '%', value: '%' },
+                                            { label: 'em', value: 'em' },
+                                            { label: 'rem', value: 'rem' },
+                                            { label: 'vw', value: 'vw' },
+                                            { label: 'vh', value: 'vh' },
+                                        ]}
+                                        defaultUnit="px"
+                                        min={0}
+                                        max={getMaxValue(verticalOffset?.[localActiveDevice]?.unit || 'px')}
+                                        step={getStepValue(verticalOffset?.[localActiveDevice]?.unit || 'px')}
+                                    />
+                                </>
+                            )}
+
+                            <RangeControl
+                                label={__("Z-Index", "digiblocks")}
+                                value={zIndex}
+                                onChange={(value) => setAttributes({ zIndex: value })}
+                                min={-999}
+                                max={9999}
+                                allowReset={true}
+                                __nextHasNoMarginBottom={true}
+                            />
+                        </TabPanelBody>
+
+						<TabPanelBody
+                            tab="advanced"
+                            name="transform"
+                            title={__('Transform', 'digiblocks')}
+                            initialOpen={false}
+                        >
+                            <TransformControl
+                                normalValue={transform}
+                                hoverValue={transformHover}
+                                onNormalChange={(value) => setAttributes({ transform: value })}
+                                onHoverChange={(value) => setAttributes({ transformHover: value })}
+                            />
+                        </TabPanelBody>
+
+						<TabPanelBody
+                            tab="advanced"
                             name="animation"
-                            title={__("Animation", "digiblocks")}
-                            initialOpen={true}
+                            title={__('Animation', 'digiblocks')}
+                            initialOpen={false}
                         >
                             <SelectControl
                                 label={__("Animation Effect", "digiblocks")}
@@ -1206,6 +1429,34 @@ const SeparatorEdit = ({ attributes, setAttributes, clientId }) => {
                                 __next40pxDefaultSize={true}
                                 __nextHasNoMarginBottom={true}
                             />
+
+							{animation && animation !== 'none' && (
+								<>
+									<SelectControl
+										label={__("Animation Duration", "digiblocks")}
+										value={animationDuration}
+										options={[
+											{ label: __("Slow", "digiblocks"), value: "slow" },
+											{ label: __("Normal", "digiblocks"), value: "normal" },
+											{ label: __("Fast", "digiblocks"), value: "fast" }
+										]}
+										onChange={(value) => setAttributes({ animationDuration: value })}
+										__next40pxDefaultSize={true}
+										__nextHasNoMarginBottom={true}
+									/>
+									
+									<TextControl
+										label={__("Animation Delay (ms)", "digiblocks")}
+										value={animationDelay || 0}
+										onChange={(value) => setAttributes({ animationDelay: parseInt(value) || 0 })}
+										type="number"
+										min={0}
+										step={100}
+										__next40pxDefaultSize={true}
+										__nextHasNoMarginBottom={true}
+									/>
+								</>
+							)}
                             
                             {/* Animation Preview Button */}
                             {animation && animation !== 'none' && (

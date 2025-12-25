@@ -12,6 +12,10 @@ body .editor-styles-wrapper {
     padding: 0;
 }
 
+.digiblocks-responsive-control-inner .components-base-control__label {
+    display: none;
+}
+
 /* Responsive label wrap */
 .digiblocks-responsive-label-wrap {
     display: flex;
@@ -54,4 +58,15 @@ body .editor-styles-wrapper {
     line-height: 1.4em;
     margin-bottom: 0;
     font-weight: 400;
+}
+
+/* Inherited value indicator for button groups */
+.components-toggle-group-control.is-inherited .components-toggle-group-control-option-base[data-active-item="true"] {
+    background-color: #ddd !important;
+    color: #757575 !important;
+    cursor: pointer;
+}
+
+.components-toggle-group-control.is-inherited .components-toggle-group-control-option-base[data-active-item="true"]:hover {
+    background-color: #ccc !important;
 }
