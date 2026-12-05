@@ -490,7 +490,7 @@ class DigiBlocks {
 						<div class="digiblocks-promo-content">
 							<p style="margin: 0 0 1rem;"><?php esc_html_e( 'DigiBlocks Pro supercharges your website with powerful blocks designed specifically for WooCommerce and DigiCommerce. Build stunning product pages, shopping carts, and complete e-commerce experiences with ease. Plus, we\'re constantly adding new blocks and features to keep your site ahead of the curve.', 'digiblocks-pro' ); ?></p>
 							<div class="digiblocks-link-wrapper">
-								<a href="https://digihold.click/digiblocks-pro" target="_blank" rel="noopener noreferrer" class="digiblocks-button digiblocks-pro-button">
+								<a href="https://digihold.me/pricing/" target="_blank" rel="noopener noreferrer" class="digiblocks-button digiblocks-pro-button">
 									<span><?php esc_html_e( 'Get DigiBlocks Pro', 'digiblocks-pro' ); ?></span>
 									<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="1em" height="1em"><path d="M505 273c9.4-9.4 9.4-24.6 0-33.9L369 103c-9.4-9.4-24.6-9.4-33.9 0s-9.4 24.6 0 33.9l95 95L24 232c-13.3 0-24 10.7-24 24s10.7 24 24 24l406.1 0-95 95c-9.4 9.4-9.4 24.6 0 33.9s24.6 9.4 33.9 0L505 273z"/></svg>
 								</a>
@@ -579,7 +579,7 @@ class DigiBlocks {
 					<div class="digiblocks-resource-content">
 						<p><?php esc_html_e( 'Step-by-step guides to help you get the most out of DigiBlocks.', 'digiblocks' ); ?></p>
 						<div class="digiblocks-link-wrapper">
-							<a href="https://digihold.click/digiblocks-docs" target="_blank" class="digiblocks-link">
+							<a href="https://digihold.me/docs/digiblocks/" target="_blank" class="digiblocks-link">
 								<span><?php esc_html_e( 'View Documentation', 'digiblocks' ); ?></span>
 								<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="1em" height="1em"><path d="M505 273c9.4-9.4 9.4-24.6 0-33.9L369 103c-9.4-9.4-24.6-9.4-33.9 0s-9.4 24.6 0 33.9l95 95L24 232c-13.3 0-24 10.7-24 24s10.7 24 24 24l406.1 0-95 95c-9.4 9.4-9.4 24.6 0 33.9s24.6 9.4 33.9 0L505 273z"/></svg>
 							</a>
@@ -597,7 +597,7 @@ class DigiBlocks {
 					<div class="digiblocks-resource-content">
 						<p><?php esc_html_e( 'Get help from our dedicated team whenever you face an issue.', 'digiblocks' ); ?></p>
 						<div class="digiblocks-link-wrapper">
-							<a href="https://digihold.click/digiblocks-support" target="_blank" class="digiblocks-link">
+							<a href="https://digihold.me/contact/" target="_blank" class="digiblocks-link">
 								<span><?php esc_html_e( 'Get Support', 'digiblocks' ); ?></span>
 								<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="1em" height="1em"><path d="M505 273c9.4-9.4 9.4-24.6 0-33.9L369 103c-9.4-9.4-24.6-9.4-33.9 0s-9.4 24.6 0 33.9l95 95L24 232c-13.3 0-24 10.7-24 24s10.7 24 24 24l406.1 0-95 95c-9.4 9.4-9.4 24.6 0 33.9s24.6 9.4 33.9 0L505 273z"/></svg>
 							</a>
@@ -615,7 +615,7 @@ class DigiBlocks {
 					<div class="digiblocks-resource-content">
 						<p><?php esc_html_e( 'Connect with other users and developers to share ideas and solutions.', 'digiblocks' ); ?></p>
 						<div class="digiblocks-link-wrapper">
-							<a href="https://digihold.click/digiblocks-fb" target="_blank" class="digiblocks-link">
+							<a href="https://www.facebook.com/groups/digihold" target="_blank" class="digiblocks-link">
 								<span><?php esc_html_e( 'Connect with Us', 'digiblocks' ); ?></span>
 								<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="1em" height="1em"><path d="M505 273c9.4-9.4 9.4-24.6 0-33.9L369 103c-9.4-9.4-24.6-9.4-33.9 0s-9.4 24.6 0 33.9l95 95L24 232c-13.3 0-24 10.7-24 24s10.7 24 24 24l406.1 0-95 95c-9.4 9.4-9.4 24.6 0 33.9s24.6 9.4 33.9 0L505 273z"/></svg>
 							</a>
@@ -633,7 +633,7 @@ class DigiBlocks {
 					<div class="digiblocks-resource-content">
 						<p><?php esc_html_e( 'Enjoying DigiBlocks? Show your support by leaving a review.', 'digiblocks' ); ?></p>
 						<div class="digiblocks-link-wrapper">
-							<a href="https://digihold.click/digiblocks-reviews" target="_blank" class="digiblocks-link">
+							<a href="https://wordpress.org/support/plugin/digiblocks/reviews/#new-post" target="_blank" class="digiblocks-link">
 								<span><?php esc_html_e( 'Leave a Review', 'digiblocks' ); ?></span>
 								<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="1em" height="1em"><path d="M505 273c9.4-9.4 9.4-24.6 0-33.9L369 103c-9.4-9.4-24.6-9.4-33.9 0s-9.4 24.6 0 33.9l95 95L24 232c-13.3 0-24 10.7-24 24s10.7 24 24 24l406.1 0-95 95c-9.4 9.4-9.4 24.6 0 33.9s24.6 9.4 33.9 0L505 273z"/></svg>
 							</a>
